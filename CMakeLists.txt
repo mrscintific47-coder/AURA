@@ -28,6 +28,9 @@ add_library(aura_core STATIC
     src/semantic.cpp
     src/dim_vec.cpp
     src/dim_checker.cpp
+    src/cfg.cpp
+    src/cfg_builder.cpp
+    src/interpreter.cpp
 )
 target_include_directories(aura_core PUBLIC include)
 
@@ -58,9 +61,15 @@ add_executable(test_dim
 )
 target_link_libraries(test_dim PRIVATE aura_core Catch2::Catch2WithMain)
 
+add_executable(test_interp
+    tests/test_interp.cpp
+)
+target_link_libraries(test_interp PRIVATE aura_core Catch2::Catch2WithMain)
+
 include(CTest)
 include(Catch)
 catch_discover_tests(test_lexer)
 catch_discover_tests(test_parser)
 catch_discover_tests(test_semantic)
 catch_discover_tests(test_dim)
+catch_discover_tests(test_interp)
