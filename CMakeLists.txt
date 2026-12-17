@@ -1,0 +1,41 @@
+cmake_minimum_required(VERSION 3.20)
+project(AURA VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# ── Compiler warnings ──────────────────────────────────────────────────────────
+add_compile_options(-Wall -Wextra -Wpedantic)
+
+# ── Catch2 (fetched automatically, zero manual install) ───────────────────────
+include(FetchContent)
+FetchContent_Declare(
+    Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG        v3.5.4
+)
+FetchContent_MakeAvailable(Catch2)
+
+# ── Library: aura_core (all compiler passes, no main) ─────────────────────────
+add_library(aura_core STATIC
+    src/source_manager.cpp
+    src/lexer.cpp
+)
+target_include_directories(aura_core PUBLIC include)
+
+# ── Executable: aura ──────────────────────────────────────────────────────────
+add_executable(aura src/main.cpp)
+target_link_libraries(aura PRIVATE aura_core)
+
+# ── Tests ─────────────────────────────────────────────────────────────────────
+enable_testing()
+
+add_executable(test_lexer
+    tests/test_lexer.cpp
+)
+target_link_libraries(test_lexer PRIVATE aura_core Catch2::Catch2WithMain)
+
+include(CTest)
+include(Catch)
+catch_discover_tests(test_lexer)
