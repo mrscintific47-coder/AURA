@@ -26,6 +26,8 @@ add_library(aura_core STATIC
     src/ast_printer.cpp
     src/symbol_table.cpp
     src/semantic.cpp
+    src/dim_vec.cpp
+    src/dim_checker.cpp
 )
 target_include_directories(aura_core PUBLIC include)
 
@@ -51,8 +53,14 @@ add_executable(test_semantic
 )
 target_link_libraries(test_semantic PRIVATE aura_core Catch2::Catch2WithMain)
 
+add_executable(test_dim
+    tests/test_dim.cpp
+)
+target_link_libraries(test_dim PRIVATE aura_core Catch2::Catch2WithMain)
+
 include(CTest)
 include(Catch)
 catch_discover_tests(test_lexer)
 catch_discover_tests(test_parser)
 catch_discover_tests(test_semantic)
+catch_discover_tests(test_dim)
