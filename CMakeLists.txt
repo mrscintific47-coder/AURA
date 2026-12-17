@@ -31,6 +31,8 @@ add_library(aura_core STATIC
     src/cfg.cpp
     src/cfg_builder.cpp
     src/interpreter.cpp
+    src/interval.cpp
+    src/interval_engine.cpp
 )
 target_include_directories(aura_core PUBLIC include)
 
@@ -66,6 +68,11 @@ add_executable(test_interp
 )
 target_link_libraries(test_interp PRIVATE aura_core Catch2::Catch2WithMain)
 
+add_executable(test_interval
+    tests/test_interval.cpp
+)
+target_link_libraries(test_interval PRIVATE aura_core Catch2::Catch2WithMain)
+
 include(CTest)
 include(Catch)
 catch_discover_tests(test_lexer)
@@ -73,3 +80,4 @@ catch_discover_tests(test_parser)
 catch_discover_tests(test_semantic)
 catch_discover_tests(test_dim)
 catch_discover_tests(test_interp)
+catch_discover_tests(test_interval)

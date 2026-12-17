@@ -20,6 +20,7 @@
 #include "cfg_builder.hpp"
 #include "cfg.hpp"
 #include "interpreter.hpp"
+#include "interval_engine.hpp"
 #include "token.hpp"
 
 // ── JSON helpers ─────────────────────────────────────────────
@@ -38,7 +39,8 @@ static void print_json_errors(
     const std::string& file,
     const std::vector<aura::ParseError>& pe,
     const std::vector<aura::SemanticError>& se,
-    const std::vector<aura::DimError>& de)
+    const std::vector<aura::DimError>& de,
+    const std::vector<aura::IntervalWarning>& iw)
 {
     std::cout << "[\n";
     bool first = true;
@@ -53,9 +55,10 @@ static void print_json_errors(
                   << "\"code\":\""    << json_escape(code)  << "\","
                   << "\"message\":\"" << json_escape(msg)   << "\"}";
     };
-    for (auto& e : pe) emit(e.loc, "AURA-E-PARSE",        e.message);
-    for (auto& e : se) emit(e.loc, "AURA-E-SEMANTIC",     e.message);
-    for (auto& e : de) emit(e.loc, e.code,                e.message);
+    for (auto& e : pe) emit(e.loc, "AURA-E-PARSE",    e.message);
+    for (auto& e : se) emit(e.loc, "AURA-E-SEMANTIC",  e.message);
+    for (auto& e : de) emit(e.loc, e.code,             e.message);
+    for (auto& e : iw) emit(e.loc, e.code,             e.message);
     std::cout << "\n]\n";
 }
 
@@ -63,7 +66,8 @@ static void print_cli_errors(
     const std::string& file,
     const std::vector<aura::ParseError>& pe,
     const std::vector<aura::SemanticError>& se,
-    const std::vector<aura::DimError>& de)
+    const std::vector<aura::DimError>& de,
+    const std::vector<aura::IntervalWarning>& iw)
 {
     for (auto& e : pe)
         std::cerr << file << ":" << e.loc.line << ":" << e.loc.col
@@ -74,6 +78,9 @@ static void print_cli_errors(
     for (auto& e : de)
         std::cerr << file << ":" << e.loc.line << ":" << e.loc.col
                   << ": " << e.code << ": " << e.message << "\n";
+    for (auto& w : iw)
+        std::cerr << file << ":" << w.loc.line << ":" << w.loc.col
+                  << ": " << w.code << ": " << w.message << "\n";
 }
 
 // ── Full analysis pipeline ───────────────────────────────────
@@ -143,20 +150,32 @@ int main(int argc, char* argv[]) {
     aura::DimChecker dim(sm, sem.symbol_table());
     dim.check(prog);
 
+    // ── Interval analysis ─────────────────────────────────────
+    aura::CfgBuilder cfg_builder(sm);
+    aura::CFG cfg = cfg_builder.build(prog);
+    aura::IntervalEngine ie(sm, sem.symbol_table());
+    ie.analyse(cfg);
+
     bool any_errors = parser.has_errors() || sem.has_errors() || dim.has_errors();
 
     if (cmd == "check") {
         if (json_mode) {
-            print_json_errors(file, parser.errors(), sem.errors(), dim.errors());
+            print_json_errors(file, parser.errors(), sem.errors(),
+                              dim.errors(), ie.warnings());
         } else {
-            print_cli_errors(file, parser.errors(), sem.errors(), dim.errors());
-            if (!any_errors) std::cout << file << ": OK\n";
+            print_cli_errors(file, parser.errors(), sem.errors(),
+                             dim.errors(), ie.warnings());
+            if (!any_errors && !ie.has_warnings())
+                std::cout << file << ": OK\n";
+            else if (!any_errors && ie.has_warnings())
+                std::cout << file << ": OK (with warnings)\n";
         }
         return any_errors ? 1 : 0;
     }
 
     if (any_errors) {
-        print_cli_errors(file, parser.errors(), sem.errors(), dim.errors());
+        print_cli_errors(file, parser.errors(), sem.errors(),
+                         dim.errors(), ie.warnings());
         return 1;
     }
 

@@ -1,0 +1,416 @@
+// ============================================================
+//  interval_engine.cpp  —  Phase 6: Worklist fixed-point solver
+// ============================================================
+
+#include "interval_engine.hpp"
+
+#include <algorithm>
+#include <cassert>
+#include <queue>
+#include <sstream>
+
+namespace aura {
+
+// ── Quantity-constraint seed intervals (§3.3) ────────────────
+// These seed the entry state for quantity-annotated variables.
+static AbstractVal quantity_seed(TokenKind qty) {
+    switch (qty) {
+    case TokenKind::KwMass:
+    case TokenKind::KwResistance:
+    case TokenKind::KwKelvinTemp:
+        // strictly positive: (0, +∞)
+        return AbstractVal::interval(0.0, POS_INF, true);
+    case TokenKind::KwElapsedTime:
+        // non-negative: [0, +∞)
+        return AbstractVal::interval(0.0, POS_INF, false);
+    case TokenKind::KwSpeedOfLight:
+        // fixed constant
+        return AbstractVal::constant(299792458.0);
+    default:
+        return AbstractVal::top();
+    }
+}
+
+// ── Constructor ─────────────────────────────────────────────
+IntervalEngine::IntervalEngine(const SourceManager& sm,
+                                const SymbolTable&   sym)
+    : m_sm(sm), m_sym(sym) {}
+
+void IntervalEngine::warn(SourceLocation loc, const std::string& code,
+                           const std::string& msg) {
+    m_warnings.push_back({loc, code, msg});
+}
+
+// ── state_at ─────────────────────────────────────────────────
+const AbstractState& IntervalEngine::state_at(std::uint32_t id) const {
+    static AbstractState empty;
+    if (id < m_states.size()) return m_states[id];
+    return empty;
+}
+
+// ── eval_operand ─────────────────────────────────────────────
+AbstractVal IntervalEngine::eval_operand(const Operand& op,
+                                          const AbstractState& st) const {
+    switch (op.kind) {
+    case Operand::Kind::IntConst:
+        return AbstractVal::constant(static_cast<double>(op.ival));
+    case Operand::Kind::FloatConst:
+        return AbstractVal::constant(op.fval);
+    case Operand::Kind::Var: {
+        auto it = st.find(op.name);
+        return (it != st.end()) ? it->second : AbstractVal::top();
+    }
+    }
+    return AbstractVal::top();
+}
+
+// ── Safety checks ────────────────────────────────────────────
+void IntervalEngine::check_div(const AbstractVal& divisor, SourceLocation loc) {
+    if (divisor.is_bottom()) return;
+    if (divisor.contains_zero()) {
+        warn(loc, "AURA-W-DIVZERO",
+             "possible division by zero; divisor interval " +
+             divisor.to_string());
+    }
+}
+
+void IntervalEngine::check_sqrt(const AbstractVal& arg, SourceLocation loc) {
+    if (arg.is_bottom()) return;
+    if (arg.lo < 0.0) {
+        warn(loc, "AURA-W-NEG-SQRT",
+             "possible sqrt() of negative value; argument interval " +
+             arg.to_string());
+    }
+}
+
+void IntervalEngine::check_overflow(const AbstractVal& val, SourceLocation loc) {
+    if (val.is_bottom() || val.is_top()) return;
+    constexpr double INT_MIN_D = -2147483648.0;
+    constexpr double INT_MAX_D =  2147483647.0;
+    if (val.lo < INT_MIN_D || val.hi > INT_MAX_D) {
+        warn(loc, "AURA-W-OVERFLOW",
+             "possible int overflow; interval " + val.to_string());
+    }
+}
+
+// ── apply_instr ──────────────────────────────────────────────
+void IntervalEngine::apply_instr(const Instr& ins, AbstractState& st) {
+    std::visit([&](const auto& i) {
+        using T = std::decay_t<decltype(i)>;
+
+        if constexpr (std::is_same_v<T, InstrAssign>) {
+            st[i.dest] = eval_operand(i.src, st);
+        }
+        else if constexpr (std::is_same_v<T, InstrBinOp>) {
+            AbstractVal lv = eval_operand(i.lhs, st);
+            AbstractVal rv = eval_operand(i.rhs, st);
+            AbstractVal result;
+
+            switch (i.op) {
+            case BinOp::Add:  result = abs_add(lv, rv); break;
+            case BinOp::Sub:  result = abs_sub(lv, rv); break;
+            case BinOp::Mul:  result = abs_mul(lv, rv); break;
+            case BinOp::Div:
+                result = abs_div(lv, rv);
+                break;
+            case BinOp::Pow:  result = AbstractVal::top(); break; // conservative
+            // Comparisons: result is 0 or 1
+            case BinOp::Eq: case BinOp::NEq:
+            case BinOp::Lt: case BinOp::LtEq:
+            case BinOp::Gt: case BinOp::GtEq:
+                result = AbstractVal::interval(0.0, 1.0);
+                break;
+            case BinOp::And: case BinOp::Or:
+                result = AbstractVal::interval(0.0, 1.0);
+                break;
+            }
+            st[i.dest] = result;
+        }
+        else if constexpr (std::is_same_v<T, InstrUnaryOp>) {
+            AbstractVal sv = eval_operand(i.src, st);
+            if (i.op == UnaryOp::Neg)
+                st[i.dest] = abs_neg(sv);
+            else
+                st[i.dest] = AbstractVal::interval(0.0, 1.0);
+        }
+        else if constexpr (std::is_same_v<T, InstrInput>) {
+            // input(min, max) seeds a closed interval [min, max]
+            st[i.dest] = AbstractVal::interval(i.min_val, i.max_val);
+        }
+        else if constexpr (std::is_same_v<T, InstrCall>) {
+            AbstractVal arg = eval_operand(i.arg, st);
+            if (i.fn == BuiltinFn::Sqrt) {
+                st[i.dest] = abs_sqrt(arg);
+            } else {
+                // sin / cos → [-1, 1]
+                st[i.dest] = AbstractVal::interval(-1.0, 1.0);
+            }
+        }
+        else if constexpr (std::is_same_v<T, InstrConvert>) {
+            st[i.dest] = eval_operand(i.src, st);
+        }
+        else if constexpr (std::is_same_v<T, InstrPrint>) {
+            // no state change
+        }
+    }, ins);
+}
+
+// ── apply_block ──────────────────────────────────────────────
+AbstractState IntervalEngine::apply_block(const BasicBlock& bb,
+                                           AbstractState state) {
+    for (const auto& ins : bb.instrs)
+        apply_instr(ins, state);
+    return state;
+}
+
+// ── refine_state ─────────────────────────────────────────────
+// Refine the abstract state along the true or false edge of
+// a CondBranch whose condition operand is `cond`.
+// We look at the last BinOp instruction that produced `cond`
+// to find the comparison kind and operands.
+AbstractState IntervalEngine::refine_state(
+    const AbstractState& state,
+    const Operand& cond,
+    bool true_branch,
+    const CFG& cfg,
+    std::uint32_t block_id) const
+{
+    AbstractState refined = state;
+
+    // The condition operand is a temp variable (e.g. t3).
+    // Walk back through the block's instructions to find
+    // the BinOp that produced it.
+    if (!cond.is_var()) return refined;
+
+    const BasicBlock& bb = cfg.blocks[block_id];
+    for (auto it = bb.instrs.rbegin(); it != bb.instrs.rend(); ++it) {
+        const auto* binop = std::get_if<InstrBinOp>(&(*it));
+        if (!binop || binop->dest != cond.name) continue;
+
+        // Found the comparison instruction
+        // Determine which operand is a variable and what the bound is
+        bool lhs_is_var = binop->lhs.is_var();
+        bool rhs_is_var = binop->rhs.is_var();
+
+        if (!lhs_is_var && !rhs_is_var) return refined; // both constants
+
+        std::string var_name;
+        double      bound;
+        bool        var_on_left; // true: var op bound, false: bound op var
+
+        if (lhs_is_var && !rhs_is_var) {
+            var_name    = binop->lhs.name;
+            bound       = binop->rhs.ival != 0 || binop->rhs.kind == Operand::Kind::IntConst
+                          ? static_cast<double>(binop->rhs.ival)
+                          : binop->rhs.fval;
+            var_on_left = true;
+        } else if (!lhs_is_var && rhs_is_var) {
+            var_name    = binop->rhs.name;
+            bound       = binop->lhs.ival != 0 || binop->lhs.kind == Operand::Kind::IntConst
+                          ? static_cast<double>(binop->lhs.ival)
+                          : binop->lhs.fval;
+            var_on_left = false;
+        } else {
+            return refined; // both vars — skip for now
+        }
+
+        // Look up the current abstract value of the variable
+        auto it2 = state.find(var_name);
+        if (it2 == state.end()) return refined;
+        AbstractVal cur = it2->second;
+
+        switch (binop->op) {
+        case BinOp::NEq:
+            // y != 0
+            if (bound == 0.0)
+                refined[var_name] = refine_neq_zero(cur, true_branch);
+            break;
+        case BinOp::Eq:
+            // y == 0
+            if (bound == 0.0)
+                refined[var_name] = refine_eq_zero(cur, true_branch);
+            break;
+        case BinOp::Gt:
+            if (var_on_left)
+                // var > bound
+                refined[var_name] = true_branch
+                    ? refine_gt(cur, bound, false)
+                    : refine_not_gt(cur, bound);
+            else
+                // bound > var  ↔  var < bound
+                refined[var_name] = true_branch
+                    ? refine_not_gt(cur, bound - 1.0)  // var < bound → var <= bound-1
+                    : refine_gte(cur, bound, false);    // false: var >= bound
+            break;
+        case BinOp::GtEq:
+            if (var_on_left)
+                refined[var_name] = true_branch
+                    ? refine_gte(cur, bound, false)
+                    : refine_not_gte(cur, bound);
+            else
+                refined[var_name] = true_branch
+                    ? refine_not_gte(cur, bound + 1.0)
+                    : refine_gte(cur, bound + 1.0, false);
+            break;
+        case BinOp::Lt:
+            if (var_on_left)
+                // var < bound  ↔  NOT (var >= bound)
+                refined[var_name] = true_branch
+                    ? refine_not_gte(cur, bound)
+                    : refine_gte(cur, bound, false);
+            else
+                refined[var_name] = true_branch
+                    ? refine_gt(cur, bound, false)
+                    : refine_not_gt(cur, bound);
+            break;
+        case BinOp::LtEq:
+            if (var_on_left)
+                refined[var_name] = true_branch
+                    ? refine_not_gt(cur, bound)
+                    : refine_gt(cur, bound, false);
+            else
+                refined[var_name] = true_branch
+                    ? refine_gte(cur, bound, false)
+                    : refine_not_gte(cur, bound);
+            break;
+        default:
+            break;
+        }
+        break; // only process the most recent comparison
+    }
+    return refined;
+}
+
+// ── seed_entry ───────────────────────────────────────────────
+// Scan the CFG's entry block for InstrInput instructions and
+// quantity-annotated variable constraints from the SymbolTable.
+AbstractState IntervalEngine::seed_entry(const CFG& cfg) {
+    AbstractState st;
+
+    // Seed from SymbolTable quantity annotations (§3.3)
+    for (const auto& [name, sym] : m_sym.units()) {
+        (void)name; // unused
+    }
+    // Walk the entire CFG for InstrInput to seed bounds
+    // (also handled inline in apply_instr — this pre-seeds entry)
+    // Quantity constraints: seed every quantity-annotated variable
+    // The SymbolTable doesn't expose its scope maps publicly,
+    // so we rely on apply_instr to seed input() values during solving.
+
+    return st;
+}
+
+// ── analyse ──────────────────────────────────────────────────
+void IntervalEngine::analyse(const CFG& cfg) {
+    if (cfg.blocks.empty()) return;
+
+    std::size_t n = cfg.blocks.size();
+    m_states.assign(n, AbstractState{});
+    m_visit_count.assign(n, 0);
+
+    // ── Worklist (BFS order) ──────────────────────────────────
+    std::queue<std::uint32_t> worklist;
+    for (std::uint32_t i = 0; i < n; ++i) worklist.push(i);
+
+    while (!worklist.empty()) {
+        std::uint32_t bid = worklist.front(); worklist.pop();
+        const BasicBlock& bb = cfg.blocks[bid];
+
+        // Gather incoming state: join all predecessor exit states.
+        // For simplicity we propagate the stored entry state forward.
+        AbstractState entry = m_states[bid];
+
+        // Apply transfer functions to get exit state
+        AbstractState exit_st = apply_block(bb, entry);
+
+        // Propagate to successors
+        if (std::holds_alternative<TermJump>(bb.term)) {
+            std::uint32_t succ = std::get<TermJump>(bb.term).target;
+            if (succ < n) {
+                AbstractState new_succ = m_states[succ];
+                AbstractState joined   = new_succ;
+
+                // Merge exit_st into successor's entry
+                for (auto& [k, v] : exit_st) {
+                    auto it = joined.find(k);
+                    if (it == joined.end()) {
+                        joined[k] = v;
+                    } else {
+                        ++m_visit_count[succ];
+                        if (m_visit_count[succ] > WIDEN_THRESHOLD)
+                            joined[k] = v.widen(it->second);
+                        else
+                            joined[k] = it->second.join(v);
+                    }
+                }
+
+                if (joined != m_states[succ]) {
+                    m_states[succ] = joined;
+                    worklist.push(succ);
+                }
+            }
+        } else if (std::holds_alternative<TermCondBranch>(bb.term)) {
+            const auto& cb = std::get<TermCondBranch>(bb.term);
+
+            for (bool branch : {true, false}) {
+                std::uint32_t succ = branch ? cb.true_bb : cb.false_bb;
+                if (succ >= n) continue;
+
+                AbstractState refined = refine_state(exit_st, cb.cond,
+                                                      branch, cfg, bid);
+
+                AbstractState new_succ = m_states[succ];
+                AbstractState joined   = new_succ;
+
+                for (auto& [k, v] : refined) {
+                    auto it = joined.find(k);
+                    if (it == joined.end()) {
+                        joined[k] = v;
+                    } else {
+                        ++m_visit_count[succ];
+                        if (m_visit_count[succ] > WIDEN_THRESHOLD)
+                            joined[k] = v.widen(it->second);
+                        else
+                            joined[k] = it->second.join(v);
+                    }
+                }
+
+                if (joined != m_states[succ]) {
+                    m_states[succ] = joined;
+                    worklist.push(succ);
+                }
+            }
+        }
+    }
+
+    // ── Safety scan over all blocks with their final states ───
+    // Re-simulate each block from its converged entry state,
+    // accumulating intra-block state to get correct intervals
+    // at each instruction point.
+    for (std::uint32_t bid = 0; bid < n; ++bid) {
+        AbstractState cur = m_states[bid];
+        SourceLocation dummy{};
+
+        for (const auto& ins : cfg.blocks[bid].instrs) {
+            // Run safety checks BEFORE updating state (pre-state)
+            std::visit([&](const auto& i) {
+                using T = std::decay_t<decltype(i)>;
+                if constexpr (std::is_same_v<T, InstrBinOp>) {
+                    if (i.op == BinOp::Div) {
+                        AbstractVal rv = eval_operand(i.rhs, cur);
+                        check_div(rv, dummy);
+                    }
+                } else if constexpr (std::is_same_v<T, InstrCall>) {
+                    if (i.fn == BuiltinFn::Sqrt) {
+                        AbstractVal arg = eval_operand(i.arg, cur);
+                        check_sqrt(arg, dummy);
+                    }
+                }
+            }, ins);
+            // Then advance the intra-block state
+            apply_instr(ins, cur);
+        }
+    }
+}
+
+} // namespace aura
