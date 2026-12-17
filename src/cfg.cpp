@@ -69,6 +69,13 @@ static std::string instr_to_string(const Instr& ins) {
                    ", " + i.unit + ")";
         else if constexpr (std::is_same_v<T, InstrPrint>)
             return "print(" + i.src.to_string() + ")";
+        // Phase 7
+        else if constexpr (std::is_same_v<T, InstrArrayDecl>)
+            return i.name + " = arr[" + std::to_string(i.size) + "]";
+        else if constexpr (std::is_same_v<T, InstrArrayRead>)
+            return i.dest + " = " + i.arr + "[" + i.idx.to_string() + "]";
+        else if constexpr (std::is_same_v<T, InstrArrayWrite>)
+            return i.arr + "[" + i.idx.to_string() + "] = " + i.val.to_string();
         return "?";
     }, ins);
 }

@@ -130,12 +130,25 @@ void DimChecker::check_stmts(const std::vector<Stmt>& stmts) {
 void DimChecker::check_stmt(const Stmt& s) {
     std::visit([this](const auto& p) {
         using T = std::decay_t<decltype(*p)>;
-        if constexpr (std::is_same_v<T, UnitDeclNode>)   { /* handled in build_unit_dim_table */ }
-        else if constexpr (std::is_same_v<T, AssignNode>) check_assign(*p);
-        else if constexpr (std::is_same_v<T, IfNode>)     check_if(*p);
-        else if constexpr (std::is_same_v<T, WhileNode>)  check_while(*p);
-        else if constexpr (std::is_same_v<T, PrintNode>)  check_print(*p);
+        if constexpr (std::is_same_v<T, UnitDeclNode>)      { /* handled in build_unit_dim_table */ }
+        else if constexpr (std::is_same_v<T, AssignNode>)   check_assign(*p);
+        else if constexpr (std::is_same_v<T, IfNode>)       check_if(*p);
+        else if constexpr (std::is_same_v<T, WhileNode>)    check_while(*p);
+        else if constexpr (std::is_same_v<T, PrintNode>)    check_print(*p);
         else if constexpr (std::is_same_v<T, ExprStmtNode>) check_expr(p->expr);
+        // Phase 7
+        else if constexpr (std::is_same_v<T, FnDeclNode>) {
+            // Visit function body so dimensional errors inside functions are caught
+            check_block(p->body.stmts);
+        }
+        else if constexpr (std::is_same_v<T, ReturnNode>) {
+            if (p->value.has_value()) check_expr(*p->value);
+        }
+        else if constexpr (std::is_same_v<T, ArrayDeclNode>)   { /* no dimension on allocation */ }
+        else if constexpr (std::is_same_v<T, ArrayAssignNode>) {
+            check_expr(p->index);
+            check_expr(p->value); // elements are dimensionless
+        }
     }, s);
 }
 
@@ -326,7 +339,18 @@ DimVec DimChecker::check_expr(const Expr& e) {
 
         // ── InputExpr ─────────────────────────────────────
         else if constexpr (std::is_same_v<T, InputExpr>) {
-            return DIM_DIMENSIONLESS; // unit annotation applied at AssignNode level
+            return DIM_DIMENSIONLESS;
+        }
+
+        // ── Phase 7 ───────────────────────────────────────
+        else if constexpr (std::is_same_v<T, UserCallExpr>) {
+            // Visit each argument for dimension checks
+            for (const auto& arg : p->args) check_expr(arg);
+            return DIM_DIMENSIONLESS; // all user functions return dimensionless
+        }
+        else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
+            check_expr(p->index);
+            return DIM_DIMENSIONLESS; // array elements are dimensionless
         }
 
         return DIM_DIMENSIONLESS;

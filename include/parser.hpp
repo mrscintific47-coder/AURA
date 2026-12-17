@@ -57,14 +57,19 @@ private:
 
     // ── Statement parsers ─────────────────────────────
     std::optional<Stmt> parse_statement();
-    std::unique_ptr<UnitDeclNode> parse_unit_decl();
-    std::unique_ptr<AssignNode>   parse_assign(std::string lhs_name,
-                                               SourceLocation lhs_loc,
-                                               std::optional<TokenKind> quantity);
-    std::unique_ptr<IfNode>       parse_if();
-    std::unique_ptr<WhileNode>    parse_while();
-    std::unique_ptr<PrintNode>    parse_print();
-    BlockNode                     parse_block();
+    std::unique_ptr<UnitDeclNode>    parse_unit_decl();
+    std::unique_ptr<AssignNode>      parse_assign(std::string lhs_name,
+                                                  SourceLocation lhs_loc,
+                                                  std::optional<TokenKind> quantity);
+    std::unique_ptr<IfNode>          parse_if();
+    std::unique_ptr<WhileNode>       parse_while();
+    std::unique_ptr<PrintNode>       parse_print();
+    BlockNode                        parse_block();
+    // Phase 7
+    std::unique_ptr<FnDeclNode>      parse_fn_decl();
+    std::unique_ptr<ReturnNode>      parse_return_stmt();
+    std::unique_ptr<ArrayAssignNode> parse_array_assign(std::string arr_name,
+                                                        SourceLocation arr_loc);
 
     // ── Expression parser (Pratt) ─────────────────────
     // min_bp = minimum binding power for the current call

@@ -77,6 +77,19 @@ const UnitEntry* SymbolTable::lookup_unit(const std::string& name) const {
     return (it != m_units.end()) ? &it->second : nullptr;
 }
 
+// ── register_fn (Phase 7) ────────────────────────────────────
+bool SymbolTable::register_fn(const FunctionEntry& fn) {
+    if (m_functions.count(fn.name)) return false;
+    m_functions.emplace(fn.name, fn);
+    return true;
+}
+
+// ── lookup_fn (Phase 7) ──────────────────────────────────────
+const FunctionEntry* SymbolTable::lookup_fn(const std::string& name) const {
+    auto it = m_functions.find(name);
+    return (it != m_functions.end()) ? &it->second : nullptr;
+}
+
 // ── register_builtin_units ──────────────────────────────────
 // Pre-registers all 7 SI base units and common derived units
 // that appear in the spec examples (volt, ohm, etc.) without

@@ -152,7 +152,49 @@ void IntervalEngine::apply_instr(const Instr& ins, AbstractState& st) {
         else if constexpr (std::is_same_v<T, InstrPrint>) {
             // no state change
         }
+        // Phase 7
+        else if constexpr (std::is_same_v<T, InstrArrayDecl>) {
+            m_array_sizes[i.name] = i.size;
+            // no abstract state entry for the array itself
+        }
+        else if constexpr (std::is_same_v<T, InstrArrayRead>) {
+            AbstractVal idx = eval_operand(i.idx, st);
+            auto it = m_array_sizes.find(i.arr);
+            if (it != m_array_sizes.end()) {
+                check_bounds(idx, it->second, i.loc);
+            }
+            st[i.dest] = AbstractVal::top(); // element value is unconstrained
+        }
+        else if constexpr (std::is_same_v<T, InstrArrayWrite>) {
+            AbstractVal idx = eval_operand(i.idx, st);
+            auto it = m_array_sizes.find(i.arr);
+            if (it != m_array_sizes.end()) {
+                check_bounds(idx, it->second, i.loc);
+            }
+            // no dest — write has no return value
+        }
     }, ins);
+}
+
+// ── check_bounds (Phase 7) ───────────────────────────────────
+void IntervalEngine::check_bounds(const AbstractVal& idx,
+                                   std::int64_t size, SourceLocation loc) {
+    if (idx.is_bottom()) return;
+    if (idx.is_top()) {
+        warn(loc, "AURA-W-BOUNDS",
+             "array index is unconstrained; possible out-of-bounds access");
+        return;
+    }
+    if (idx.lo < 0.0) {
+        warn(loc, "AURA-W-BOUNDS",
+             "array index lower bound " + std::to_string(static_cast<std::int64_t>(idx.lo)) +
+             " is below 0");
+    }
+    if (idx.hi >= static_cast<double>(size)) {
+        warn(loc, "AURA-W-BOUNDS",
+             "array index upper bound " + std::to_string(static_cast<std::int64_t>(idx.hi)) +
+             " >= array length " + std::to_string(size));
+    }
 }
 
 // ── apply_block ──────────────────────────────────────────────

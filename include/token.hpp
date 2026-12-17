@@ -31,7 +31,9 @@ enum class TokenKind {
     // Statement keywords
     KwPrint,        // print
     KwUnit,         // unit
-    KwFn,           // fn  (reserved for Phase 7)
+    KwFn,           // fn
+    KwReturn,       // return
+    KwArr,          // arr
 
     // Built-in functions
     KwSqrt,         // sqrt
@@ -84,6 +86,8 @@ enum class TokenKind {
     RParen,         // )
     LBrace,         // {
     RBrace,         // }
+    LBracket,       // [
+    RBracket,       // ]
 
     // ── Special ───────────────────────────────────────
     Eof,            // end of input

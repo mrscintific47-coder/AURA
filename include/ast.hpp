@@ -33,6 +33,11 @@ struct WhileNode;
 struct PrintNode;
 struct ExprStmtNode;
 struct BlockNode;
+// Phase 7
+struct FnDeclNode;
+struct ReturnNode;
+struct ArrayDeclNode;
+struct ArrayAssignNode;
 
 struct IntLitExpr;
 struct FloatLitExpr;
@@ -43,6 +48,9 @@ struct UnaryExpr;
 struct CallExpr;
 struct ConvertExpr;
 struct InputExpr;
+// Phase 7
+struct UserCallExpr;
+struct ArrayIndexExpr;
 
 // ── Expr variant ────────────────────────────────────────────
 // An Expr is heap-allocated and type-erased so that any
@@ -57,7 +65,10 @@ using Expr = std::variant<
     std::unique_ptr<UnaryExpr>,
     std::unique_ptr<CallExpr>,
     std::unique_ptr<ConvertExpr>,
-    std::unique_ptr<InputExpr>
+    std::unique_ptr<InputExpr>,
+    // Phase 7
+    std::unique_ptr<UserCallExpr>,
+    std::unique_ptr<ArrayIndexExpr>
 >;
 
 // ── Stmt variant ────────────────────────────────────────────
@@ -67,7 +78,12 @@ using Stmt = std::variant<
     std::unique_ptr<IfNode>,
     std::unique_ptr<WhileNode>,
     std::unique_ptr<PrintNode>,
-    std::unique_ptr<ExprStmtNode>
+    std::unique_ptr<ExprStmtNode>,
+    // Phase 7
+    std::unique_ptr<FnDeclNode>,
+    std::unique_ptr<ReturnNode>,
+    std::unique_ptr<ArrayDeclNode>,
+    std::unique_ptr<ArrayAssignNode>
 >;
 
 // ── Helper: source location of an Expr ──────────────────────
@@ -152,6 +168,24 @@ struct InputExpr {
     double         max_val;
 };
 
+// ── UserCallExpr  (name(arg1, arg2, ...)) ───────────────────
+// Phase 7: call to a user-defined function.
+// Disambiguated from IdentExpr by IDENT '(' lookahead.
+struct UserCallExpr {
+    SourceLocation           loc;
+    std::string              fn_name;
+    std::vector<Expr>        args;
+};
+
+// ── ArrayIndexExpr  (name[index]) ───────────────────────────
+// Phase 7: read a single element from a fixed-size array.
+// Disambiguated from IdentExpr by IDENT '[' lookahead.
+struct ArrayIndexExpr {
+    SourceLocation loc;
+    std::string    name;
+    Expr           index;
+};
+
 // ============================================================
 //  Statement nodes
 // ============================================================
@@ -207,6 +241,42 @@ struct PrintNode {
 struct ExprStmtNode {
     SourceLocation loc;
     Expr           expr;
+};
+
+// ── FnDeclNode  (fn name(params) { body }) ───────────────────
+// Phase 7: user-defined function declaration.
+// No recursion allowed (enforced by semantic pass).
+struct FnDeclNode {
+    SourceLocation           loc;
+    std::string              name;
+    std::vector<std::string> params;
+    BlockNode                body;
+};
+
+// ── ReturnNode  (return [expr] ;) ────────────────────────────
+// Phase 7: explicit return from a function.
+// Only valid inside a FnDeclNode body (checked by semantic pass).
+struct ReturnNode {
+    SourceLocation        loc;
+    std::optional<Expr>   value;   // nullopt for void return
+};
+
+// ── ArrayDeclNode  (name = arr[N] ;) ─────────────────────────
+// Phase 7: allocate a fixed-size array of N float elements (all 0).
+// N must be a positive INT_LITERAL.
+struct ArrayDeclNode {
+    SourceLocation loc;
+    std::string    name;
+    std::int64_t   size;   // element count, ≥ 1
+};
+
+// ── ArrayAssignNode  (name[index] = rhs ;) ───────────────────
+// Phase 7: assign to a single element of a fixed-size array.
+struct ArrayAssignNode {
+    SourceLocation loc;
+    std::string    name;
+    Expr           index;
+    Expr           value;
 };
 
 // ============================================================

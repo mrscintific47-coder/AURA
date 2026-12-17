@@ -29,8 +29,8 @@ std::string Value::to_string() const {
 
 // ── Constructor ─────────────────────────────────────────────
 Interpreter::Interpreter(const SourceManager& sm, std::ostream& out,
-                         InputFn input_fn)
-    : m_sm(sm), m_out(out),
+                         InputFn input_fn, const SymbolTable* sym_tbl)
+    : m_sm(sm), m_out(out), m_sym_table(sym_tbl),
       m_input_fn(input_fn ? std::move(input_fn) : [](double min, double max) {
           double v;
           std::cout << "input [" << min << ", " << max << "]: ";
@@ -85,12 +85,17 @@ bool Interpreter::exec_stmts(const std::vector<Stmt>& stmts) {
 bool Interpreter::exec_stmt(const Stmt& s) {
     return std::visit([this](const auto& p) -> bool {
         using T = std::decay_t<decltype(*p)>;
-        if constexpr (std::is_same_v<T, UnitDeclNode>)   return true; // no-op at runtime
+        if constexpr (std::is_same_v<T, UnitDeclNode>)   return true; // no-op
         else if constexpr (std::is_same_v<T, AssignNode>) return exec_assign(*p);
         else if constexpr (std::is_same_v<T, IfNode>)     return exec_if(*p);
         else if constexpr (std::is_same_v<T, WhileNode>)  return exec_while(*p);
         else if constexpr (std::is_same_v<T, PrintNode>)  return exec_print(*p);
         else if constexpr (std::is_same_v<T, ExprStmtNode>) { eval(p->expr); return true; }
+        // Phase 7
+        else if constexpr (std::is_same_v<T, FnDeclNode>)      return exec_fn_decl(*p);
+        else if constexpr (std::is_same_v<T, ReturnNode>)       return exec_return(*p);
+        else if constexpr (std::is_same_v<T, ArrayDeclNode>)    return exec_array_decl(*p);
+        else if constexpr (std::is_same_v<T, ArrayAssignNode>)  return exec_array_assign(*p);
         return true;
     }, s);
 }
@@ -246,14 +251,120 @@ Value Interpreter::eval(const Expr& e) {
 
         else if constexpr (std::is_same_v<T, InputExpr>) {
             double v = m_input_fn(p->min_val, p->max_val);
-            // Clamp to bounds
             if (v < p->min_val) v = p->min_val;
             if (v > p->max_val) v = p->max_val;
             return Value::from_float(v);
         }
 
+        // Phase 7
+        else if constexpr (std::is_same_v<T, UserCallExpr>) {
+            return eval_user_call(*p);
+        }
+        else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
+            return eval_array_index(*p);
+        }
+
         return Value::from_int(0);
     }, e);
+}
+
+// ── exec_fn_decl (Phase 7) ───────────────────────────────────
+// No-op: functions are registered in the symbol table by the semantic pass.
+bool Interpreter::exec_fn_decl(const FnDeclNode&) {
+    return true; // body is visited when called
+}
+
+// ── exec_return (Phase 7) ────────────────────────────────────
+// Throws ReturnSignal, caught by eval_user_call.
+bool Interpreter::exec_return(const ReturnNode& node) {
+    Value v = node.value.has_value() ? eval(*node.value) : Value::from_float(0.0);
+    throw ReturnSignal{v};
+}
+
+// ── exec_array_decl (Phase 7) ────────────────────────────────
+bool Interpreter::exec_array_decl(const ArrayDeclNode& node) {
+    if (node.size < 1) {
+        error(node.loc, "AURA-E-RUNTIME: array size must be >= 1");
+        return false;
+    }
+    set_var(node.name, Value::from_array(static_cast<std::size_t>(node.size)));
+    return true;
+}
+
+// ── exec_array_assign (Phase 7) ──────────────────────────────
+bool Interpreter::exec_array_assign(const ArrayAssignNode& node) {
+    Value arr = get_var(node.name, node.loc);
+    if (!arr.is_array()) {
+        error(node.loc, "AURA-E-RUNTIME: '" + node.name + "' is not an array");
+        return false;
+    }
+    Value idx_v = eval(node.index);
+    std::int64_t idx = idx_v.is_int() ? idx_v.ival
+                                      : static_cast<std::int64_t>(idx_v.fval);
+    if (idx < 0 || idx >= static_cast<std::int64_t>(arr.elements.size())) {
+        error(node.loc,
+              "AURA-E-RUNTIME: array index " + std::to_string(idx) +
+              " out of bounds [0, " + std::to_string(arr.elements.size()) + ")");
+        return false;
+    }
+    arr.elements[static_cast<std::size_t>(idx)] = eval(node.value);
+    set_var(node.name, std::move(arr));
+    return true;
+}
+
+// ── eval_user_call (Phase 7) ─────────────────────────────────
+Value Interpreter::eval_user_call(const UserCallExpr& node) {
+    if (!m_sym_table) {
+        error(node.loc, "AURA-E-RUNTIME: no symbol table (internal error)");
+        return Value::from_float(0.0);
+    }
+    const FunctionEntry* fe = m_sym_table->lookup_fn(node.fn_name);
+    if (!fe || !fe->body_ptr) {
+        error(node.loc,
+              "AURA-E-RUNTIME: undefined function '" + node.fn_name + "'");
+        return Value::from_float(0.0);
+    }
+
+    // Evaluate arguments in caller scope
+    std::vector<Value> arg_vals;
+    arg_vals.reserve(node.args.size());
+    for (const auto& arg : node.args) {
+        arg_vals.push_back(eval(arg));
+    }
+
+    // Push a fresh scope for the function
+    push_scope();
+    for (std::size_t i = 0; i < fe->params.size() && i < arg_vals.size(); ++i) {
+        set_var(fe->params[i], arg_vals[i]);
+    }
+
+    Value ret = Value::from_float(0.0);
+    try {
+        exec_stmts(fe->body_ptr->stmts);
+    } catch (ReturnSignal& sig) {
+        ret = sig.val;
+    }
+    pop_scope();
+    return ret;
+}
+
+// ── eval_array_index (Phase 7) ───────────────────────────────
+Value Interpreter::eval_array_index(const ArrayIndexExpr& node) {
+    Value arr = get_var(node.name, node.loc);
+    if (!arr.is_array()) {
+        error(node.loc, "AURA-E-RUNTIME: '" + node.name + "' is not an array");
+        return Value::from_float(0.0);
+    }
+    Value idx_v = eval(node.index);
+    std::int64_t idx = idx_v.is_int() ? idx_v.ival
+                                      : static_cast<std::int64_t>(idx_v.fval);
+    if (idx < 0 || idx >= static_cast<std::int64_t>(arr.elements.size())) {
+        error(node.loc,
+              "AURA-E-RUNTIME: array index " + std::to_string(idx) +
+              " out of bounds [0, " + std::to_string(arr.elements.size()) + ")");
+        return Value::from_float(0.0);
+    }
+    return arr.elements[static_cast<std::size_t>(idx)];
 }
 
 } // namespace aura

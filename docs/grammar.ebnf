@@ -28,12 +28,15 @@ program         ::= { statement } EOF ;
 (* ---- STATEMENTS ------------------------------------------- *)
 
 statement       ::= unit_decl
+                  | fn_decl
                   | var_decl
                   | assignment
+                  | array_assign
                   | if_stmt
                   | while_stmt
                   | print_stmt
-                  | expr_stmt    (* e.g. a bare function call *)
+                  | return_stmt
+                  | expr_stmt    (* e.g. a bare function call or void fn call *)
                   ;
 
 (* 5.2 / §5.1 — unit alias declaration
@@ -87,6 +90,36 @@ expr_stmt       ::= expression ";" ;
 block           ::= "{" { statement } "}" ;
 
 
+(* ---- PHASE 7: FUNCTIONS ----------------------------------- *)
+
+(* User-defined function declaration.
+   "fn name(p1, p2, ...) { body }"
+   Parameters are plain identifiers; no type annotation required.
+   Functions must be declared before use (single-pass semantic check).
+   No recursion allowed in v1 (checked by semantic pass).           *)
+fn_decl         ::= "fn" IDENT "(" [ IDENT { "," IDENT } ] ")" block ;
+
+(* Explicit return statement. Only valid inside a function body.
+   "return expr ;" — returns a value.
+   "return ;"      — void return (no value).                        *)
+return_stmt     ::= "return" [ expression ] ";" ;
+
+
+(* ---- PHASE 7: ARRAYS ------------------------------------- *)
+
+(* Fixed-size array allocation. N must be a positive INT_LITERAL.
+   "data = arr[5];"                                                  *)
+array_decl      ::= IDENT "=" "arr" "[" INT_LITERAL "]" ";" ;
+
+(* Array element assignment.
+   "data[i] = expr;"                                                 *)
+array_assign    ::= IDENT "[" expression "]" "=" rhs_expr ";" ;
+
+(* Array element read (used as expression primary).
+   "data[i]"                                                         *)
+array_index_expr ::= IDENT "[" expression "]" ;
+
+
 (* ---- EXPRESSIONS (Pratt / precedence-climbing) ------------ *)
 (*
    Precedence table (lowest → highest):
@@ -122,12 +155,19 @@ unary           ::= ( "-" | "!" ) unary
 primary         ::= INT_LITERAL
                   | FLOAT_LITERAL
                   | "pi"
+                  | user_call_expr     (* IDENT "(" args ")"  — must precede IDENT *)
+                  | array_index_expr   (* IDENT "[" expr "]"  — must precede IDENT *)
                   | IDENT
                   | call_expr
                   | convert_expr
                   | input_expr
                   | "(" expression ")"
                   ;
+
+(* User-defined function call expression.
+   "kinetic_energy(m, v)"
+   Disambiguated by looking ahead: IDENT followed by "(" is a user call.  *)
+user_call_expr  ::= IDENT "(" [ expression { "," expression } ] ")" ;
 
 
 (* ---- BUILT-IN CALL FORMS ---------------------------------- *)
@@ -260,7 +300,17 @@ LINE_COMMENT    ::= "//" { ANY_CHAR_EXCEPT_NEWLINE } NEWLINE ;
        A PHYSIX program cannot name a variable "unit", "if", "while",
        "print", "input", "sqrt", "sin", "cos", "pi", "convert",
        "mass", "resistance", "kelvin_temp", "speed_of_light",
-       "elapsed_time", "fn" (reserved for Phase 7), or "true"/"false"
+       "elapsed_time", "fn", "return", "arr", or "true"/"false"
        (reserved for future boolean literals).
+
+   D9. Array index vs. variable reference vs. user call
+       At the primary expression level, three syntactic forms start with
+       an IDENT. The parser disambiguates by one-token lookahead:
+         IDENT "("  → user_call_expr  (D9a)
+         IDENT "["  → array_index_expr (D9b)
+         IDENT      → plain variable reference (IdentExpr)
+       At the statement level, IDENT "[" is an array_assign, not an
+       array_index_expr followed by "=". The parser checks peek(1)
+       before consuming the IDENT to decide which production to use.
 
    ============================================================ *)

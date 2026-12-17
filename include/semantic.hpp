@@ -50,9 +50,12 @@ public:
           SymbolTable& symbol_table()       { return m_sym; }
 
 private:
-    const SourceManager& m_sm;
-    SymbolTable          m_sym;
+    const SourceManager&       m_sm;
+    SymbolTable                m_sym;
     std::vector<SemanticError> m_errors;
+    // Phase 7: function context tracking
+    bool        m_in_function  = false;
+    std::string m_current_fn;           // name of function currently being analysed
 
     void error(SourceLocation loc, const std::string& msg);
 
@@ -66,10 +69,17 @@ private:
     void visit_print(PrintNode& node);
     void visit_expr_stmt(ExprStmtNode& node);
     void visit_block(BlockNode& block);
+    // Phase 7
+    void visit_fn_decl(FnDeclNode& node);
+    void visit_return(ReturnNode& node);
+    void visit_array_decl(ArrayDeclNode& node);
+    void visit_array_assign(ArrayAssignNode& node);
 
     // ── Expression visitors ──────────────────────────
-    // Returns the inferred ValueType of the expression.
     ValueType visit_expr(const Expr& e);
+    // Phase 7 expression helpers (called from visit_expr)
+    ValueType visit_user_call(const UserCallExpr& node);
+    ValueType visit_array_index(const ArrayIndexExpr& node);
 };
 
 } // namespace aura

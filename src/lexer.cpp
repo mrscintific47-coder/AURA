@@ -22,6 +22,8 @@ static const std::unordered_map<std::string, TokenKind> s_keywords = {
     {"print",           TokenKind::KwPrint},
     {"unit",            TokenKind::KwUnit},
     {"fn",              TokenKind::KwFn},
+    {"return",          TokenKind::KwReturn},
+    {"arr",             TokenKind::KwArr},
     {"sqrt",            TokenKind::KwSqrt},
     {"sin",             TokenKind::KwSin},
     {"cos",             TokenKind::KwCos},
@@ -49,6 +51,8 @@ const char* token_kind_name(TokenKind k) noexcept {
     case TokenKind::KwPrint:        return "print";
     case TokenKind::KwUnit:         return "unit";
     case TokenKind::KwFn:           return "fn";
+    case TokenKind::KwReturn:       return "return";
+    case TokenKind::KwArr:          return "arr";
     case TokenKind::KwSqrt:         return "sqrt";
     case TokenKind::KwSin:          return "sin";
     case TokenKind::KwCos:          return "cos";
@@ -85,6 +89,8 @@ const char* token_kind_name(TokenKind k) noexcept {
     case TokenKind::RParen:         return ")";
     case TokenKind::LBrace:         return "{";
     case TokenKind::RBrace:         return "}";
+    case TokenKind::LBracket:       return "[";
+    case TokenKind::RBracket:       return "]";
     case TokenKind::Eof:            return "EOF";
     case TokenKind::Error:          return "Error";
     }
@@ -226,6 +232,8 @@ Token Lexer::scan_operator_or_punct(std::uint32_t start) {
     case ')': return Token::make(TokenKind::RParen,    loc_at(start, 1), ")");
     case '{': return Token::make(TokenKind::LBrace,    loc_at(start, 1), "{");
     case '}': return Token::make(TokenKind::RBrace,    loc_at(start, 1), "}");
+    case '[': return Token::make(TokenKind::LBracket,  loc_at(start, 1), "[");
+    case ']': return Token::make(TokenKind::RBracket,  loc_at(start, 1), "]");
 
     case '*':
         if (match('*')) return Token::make(TokenKind::StarStar, loc_at(start, 2), "**");

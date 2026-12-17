@@ -187,7 +187,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (cmd == "run") {
-        aura::Interpreter interp(sm);
+        aura::Interpreter interp(sm, std::cout, nullptr, &sem.symbol_table());
         bool ok = interp.run(prog);
         if (!ok) {
             for (auto& e : interp.errors())

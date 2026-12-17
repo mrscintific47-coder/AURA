@@ -65,6 +65,8 @@ void Parser::synchronise() {
         case TokenKind::KwWhile:
         case TokenKind::KwPrint:
         case TokenKind::KwUnit:
+        case TokenKind::KwFn:
+        case TokenKind::KwReturn:
             return;
         default:
             break;
@@ -100,6 +102,12 @@ std::optional<Stmt> Parser::parse_statement() {
         case TokenKind::KwUnit:
             return Stmt{parse_unit_decl()};
 
+        case TokenKind::KwFn:
+            return Stmt{parse_fn_decl()};
+
+        case TokenKind::KwReturn:
+            return Stmt{parse_return_stmt()};
+
         case TokenKind::KwIf:
             return Stmt{parse_if()};
 
@@ -111,10 +119,19 @@ std::optional<Stmt> Parser::parse_statement() {
 
         case TokenKind::Ident: {
             // Could be:
-            //   IDENT "=" rhs_expr ";"          → assignment / var_decl
-            //   IDENT ":" quantity "=" rhs_expr ";" → annotated var_decl
+            //   IDENT "[" expr "]" "=" rhs_expr ";"  → array element assign  (D9)
+            //   IDENT "=" rhs_expr ";"               → assignment / var_decl
+            //   IDENT "=" "arr" "[" N "]" ";"        → array declaration
+            //   IDENT ":" quantity "=" rhs_expr ";"  → annotated var_decl
             SourceLocation lhs_loc = t.loc;
             std::string    lhs_name = t.lexeme;
+
+            // ── D9: array element assign: IDENT "[" ──────────
+            if (peek(1).kind == TokenKind::LBracket) {
+                advance(); // consume IDENT
+                return Stmt{parse_array_assign(lhs_name, lhs_loc)};
+            }
+
             advance(); // consume IDENT
 
             if (match(TokenKind::Colon)) {
@@ -139,8 +156,34 @@ std::optional<Stmt> Parser::parse_statement() {
                 return Stmt{parse_assign(lhs_name, lhs_loc, qty)};
             }
 
-            // Plain assignment / decl
+            // Plain assignment / decl  (may be array allocation: name = arr[N];)
             expect(TokenKind::Eq, "expected '=' after identifier");
+
+            // ── array allocation: name = arr[N]; ─────────────
+            if (check(TokenKind::KwArr)) {
+                SourceLocation arr_loc = peek().loc;
+                advance(); // consume 'arr'
+                expect(TokenKind::LBracket, "expected '[' after 'arr'");
+                const Token& size_tok = peek();
+                std::int64_t sz = 0;
+                if (size_tok.kind == TokenKind::IntLiteral) {
+                    sz = std::get<std::int64_t>(size_tok.value);
+                    advance();
+                } else {
+                    error(size_tok, "array size must be an integer literal");
+                    synchronise();
+                    return std::nullopt;
+                }
+                expect(TokenKind::RBracket, "expected ']' after array size");
+                expect(TokenKind::Semicolon, "expected ';' after array declaration");
+
+                auto node  = std::make_unique<ArrayDeclNode>();
+                node->loc  = lhs_loc;
+                node->name = lhs_name;
+                node->size = sz;
+                return Stmt{std::move(node)};
+            }
+
             return Stmt{parse_assign(lhs_name, lhs_loc, std::nullopt)};
         }
 
@@ -528,8 +571,49 @@ Expr Parser::parse_primary() {
         return Expr{std::move(node)};
     }
 
-    // Identifier
+    // ── Phase 7: user call or array index (D9) ───────────────
+    // IDENT '(' → UserCallExpr
+    // IDENT '[' → ArrayIndexExpr
+    // IDENT     → IdentExpr (existing)
     if (t.kind == TokenKind::Ident) {
+        if (peek(1).kind == TokenKind::LParen) {
+            // User function call: name(arg1, arg2, ...)
+            advance(); // consume IDENT
+            SourceLocation call_loc = t.loc;
+            std::string fn_name = t.lexeme;
+            advance(); // consume '('
+
+            auto node = std::make_unique<UserCallExpr>();
+            node->loc     = call_loc;
+            node->fn_name = fn_name;
+
+            if (!check(TokenKind::RParen)) {
+                node->args.push_back(parse_expr());
+                while (match(TokenKind::Comma)) {
+                    node->args.push_back(parse_expr());
+                }
+            }
+            expect(TokenKind::RParen, "expected ')' after function arguments");
+            return Expr{std::move(node)};
+        }
+
+        if (peek(1).kind == TokenKind::LBracket) {
+            // Array index read: name[idx]
+            advance(); // consume IDENT
+            SourceLocation idx_loc = t.loc;
+            std::string arr_name = t.lexeme;
+            advance(); // consume '['
+            Expr idx = parse_expr();
+            expect(TokenKind::RBracket, "expected ']' after array index");
+
+            auto node  = std::make_unique<ArrayIndexExpr>();
+            node->loc   = idx_loc;
+            node->name  = arr_name;
+            node->index = std::move(idx);
+            return Expr{std::move(node)};
+        }
+
+        // Plain identifier
         advance();
         auto node  = std::make_unique<IdentExpr>();
         node->loc  = t.loc;
@@ -553,6 +637,78 @@ Expr Parser::parse_primary() {
     dummy->loc   = t.loc;
     dummy->value = 0;
     return Expr{std::move(dummy)};
+}
+
+// ── parse_fn_decl ────────────────────────────────────────────
+// fn name ( [param {, param}] ) block
+std::unique_ptr<FnDeclNode> Parser::parse_fn_decl() {
+    SourceLocation loc = peek().loc;
+    expect(TokenKind::KwFn, "expected 'fn'");
+
+    const Token& name_tok = expect(TokenKind::Ident, "expected function name after 'fn'");
+    std::string fn_name = name_tok.lexeme;
+
+    expect(TokenKind::LParen, "expected '(' after function name");
+
+    std::vector<std::string> params;
+    if (!check(TokenKind::RParen)) {
+        const Token& p1 = expect(TokenKind::Ident, "expected parameter name");
+        params.push_back(p1.lexeme);
+        while (match(TokenKind::Comma)) {
+            const Token& pn = expect(TokenKind::Ident, "expected parameter name");
+            params.push_back(pn.lexeme);
+        }
+    }
+    expect(TokenKind::RParen, "expected ')' after parameter list");
+
+    BlockNode body = parse_block();
+
+    auto node    = std::make_unique<FnDeclNode>();
+    node->loc    = loc;
+    node->name   = std::move(fn_name);
+    node->params = std::move(params);
+    node->body   = std::move(body);
+    return node;
+}
+
+// ── parse_return_stmt ────────────────────────────────────────
+// return [expr] ;
+std::unique_ptr<ReturnNode> Parser::parse_return_stmt() {
+    SourceLocation loc = peek().loc;
+    expect(TokenKind::KwReturn, "expected 'return'");
+
+    std::optional<Expr> value;
+    if (!check(TokenKind::Semicolon)) {
+        value = parse_expr();
+    }
+    expect(TokenKind::Semicolon, "expected ';' after return statement");
+
+    auto node  = std::make_unique<ReturnNode>();
+    node->loc   = loc;
+    node->value = std::move(value);
+    return node;
+}
+
+// ── parse_array_assign ───────────────────────────────────────
+// Called when IDENT '[' is detected at statement level.
+// Parses: name[idx] = rhs_expr ;
+std::unique_ptr<ArrayAssignNode> Parser::parse_array_assign(
+        std::string arr_name, SourceLocation arr_loc)
+{
+    // IDENT already consumed by caller (advance() before call)
+    expect(TokenKind::LBracket, "expected '[' in array assignment");
+    Expr idx = parse_expr();
+    expect(TokenKind::RBracket, "expected ']' after array index");
+    expect(TokenKind::Eq, "expected '=' in array assignment");
+    auto [rhs, unit_ann] = parse_rhs_expr();
+    expect(TokenKind::Semicolon, "expected ';' after array assignment");
+
+    auto node   = std::make_unique<ArrayAssignNode>();
+    node->loc   = arr_loc;
+    node->name  = std::move(arr_name);
+    node->index = std::move(idx);
+    node->value = std::move(rhs);
+    return node;
 }
 
 } // namespace aura

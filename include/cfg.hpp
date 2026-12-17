@@ -61,6 +61,10 @@ struct InstrInput    { std::string dest; double min_val; double max_val; };
 struct InstrCall     { std::string dest; BuiltinFn fn; Operand arg; };
 struct InstrConvert  { std::string dest; Operand src; std::string unit; };
 struct InstrPrint    { Operand src; };
+// Phase 7: array instructions
+struct InstrArrayDecl  { std::string name; std::int64_t size; };
+struct InstrArrayRead  { std::string dest; std::string arr; Operand idx; SourceLocation loc; };
+struct InstrArrayWrite { std::string arr;  Operand idx;  Operand val;  SourceLocation loc; };
 
 using Instr = std::variant<
     InstrAssign,
@@ -69,7 +73,11 @@ using Instr = std::variant<
     InstrInput,
     InstrCall,
     InstrConvert,
-    InstrPrint
+    InstrPrint,
+    // Phase 7
+    InstrArrayDecl,
+    InstrArrayRead,
+    InstrArrayWrite
 >;
 
 // ── Terminators ──────────────────────────────────────────────

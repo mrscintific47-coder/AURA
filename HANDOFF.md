@@ -1,7 +1,7 @@
 # AURA Project — Handoff Notes
-**Last updated:** Phase 6 complete  
-**Test suite:** 271/271 passing  
-**Git tag:** `phase-6-complete`  
+**Last updated:** Phase 7 complete
+**Test suite:** 320/320 passing
+**Git tag:** `phase-7-complete`
 **Remote:** `git@github.com:mrscintific47-coder/AURA.git`
 
 ---
@@ -180,16 +180,60 @@ Catch2 v3 is fetched automatically — no manual install needed.
 
 **Key research result:** `V / R` with `R: resistance = input(10,1000) ohm` → **zero false DIVZERO warnings** because resistance is seeded `(0,+∞)` with `excludes_zero=true`. ✅
 
+### Phase 7 — Functions & Arrays ✅ `tag: phase-7-complete`  320/320 tests
+**New files:** `tests/test_phase7.cpp`
+**Modified files:** `include/token.hpp`, `src/lexer.cpp`, `docs/grammar.ebnf`,
+`include/ast.hpp`, `src/ast_printer.cpp`,
+`include/parser.hpp`, `src/parser.cpp`,
+`include/symbol_table.hpp`, `src/symbol_table.cpp`,
+`include/semantic.hpp`, `src/semantic.cpp`,
+`include/dim_checker.hpp`, `src/dim_checker.cpp`,
+`include/cfg.hpp`, `src/cfg.cpp`, `include/cfg_builder.hpp`, `src/cfg_builder.cpp`,
+`include/interpreter.hpp`, `src/interpreter.cpp`,
+`include/interval_engine.hpp`, `src/interval_engine.cpp`,
+`CMakeLists.txt`
+
+**New tokens:** `KwReturn`, `KwArr`, `LBracket`, `RBracket`
+
+**New AST nodes (6):**
+- `FnDeclNode` (Stmt) — `fn name(params) { body }`
+- `ReturnNode` (Stmt) — `return [expr] ;`
+- `ArrayDeclNode` (Stmt) — `name = arr[N] ;` (N = positive INT_LITERAL)
+- `ArrayAssignNode` (Stmt) — `name[idx] = rhs ;`
+- `UserCallExpr` (Expr) — `name(args...)` user function call
+- `ArrayIndexExpr` (Expr) — `name[idx]` array element read
+
+**Symbol table additions:**
+- `FunctionEntry` struct: `{name, params, body_ptr, decl_loc}`
+- `SymbolTable::register_fn / lookup_fn`
+- `Symbol::is_array`, `Symbol::array_size` fields
+
+**Semantic rules enforced:**
+- No self-recursion (direct); `return` only inside `fn` body
+- Arity checking; function/variable name uniqueness
+- Array size ≥ 1; array index/assign only on array variables
+
+**CFG inlining strategy:**
+- `FnDeclNode` → register body/params in `m_fn_bodies`/`m_fn_params` (no code emitted)
+- `UserCallExpr` → inline callee with param assignments; placeholder-patch `TermJump` to real continuation block
+- New instructions: `InstrArrayDecl`, `InstrArrayRead`, `InstrArrayWrite` (carry `SourceLocation`)
+
+**Interpreter:**
+- `Value::Kind::Array` with `elements: vector<Value>`
+- `ReturnSignal` struct thrown/caught within `eval_user_call` (clean call-frame exit)
+- Runtime bounds checking on array read/write → `AURA-E-RUNTIME`
+- Constructor gains `const SymbolTable* sym_tbl` for function lookup
+
+**Interval engine:**
+- `InstrArrayDecl` → seeds `m_array_sizes[name] = size`
+- `InstrArrayRead`/`InstrArrayWrite` → `check_bounds(idx_interval, size, loc)`
+- `AURA-W-BOUNDS` emitted when `idx.lo < 0` or `idx.hi ≥ size`
+
 ---
 
 ## Phases Remaining
 
-### Phase 7 — Functions & Arrays (NOT STARTED)
-Spec §5.1 "Phase 7":
-- `fn name(params) { ... }` — single-file user functions
-- `arr[N]` — fixed-size arrays  
-- `AURA-W-BOUNDS` — array index below 0 or ≥ length
-- Needs: parser extension, symbol table function entries, interpreter function call support, interval bounds for array index checking
+### Phase 9 — Polish & VS Code (NOT STARTED)
 
 ### Phase 8 — Dataset & Stretch (NOT STARTED)
 - Curate 100–150 `.phx` test programs from physics lab practicals
@@ -198,7 +242,6 @@ Spec §5.1 "Phase 7":
 - Optional: Bounded Reversibility Analyser (`x = x ^ key`, `x = x + k`, `x = x * k`)
   - `x * k` reversible iff `gcd(k, 2³²) = 1` (k is odd)
 
-### Phase 9 — Polish & VS Code (NOT STARTED)
 - `--json` diagnostics already working (Phase 5)
 - Lightweight TypeScript VS Code extension (~100 lines):
   - `.phx` TextMate syntax highlighting

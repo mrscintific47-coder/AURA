@@ -7,6 +7,11 @@
 #include "ast.hpp"
 #include "source_manager.hpp"
 
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 namespace aura {
 
 class CfgBuilder {
@@ -20,6 +25,12 @@ private:
     const SourceManager& m_sm;
     CFG*                 m_cfg = nullptr; // non-owning pointer to current CFG
 
+    // Phase 7: registered function bodies and param names for inlining
+    std::unordered_map<std::string, const BlockNode*>         m_fn_bodies;
+    std::unordered_map<std::string, std::vector<std::string>> m_fn_params;
+    // Phase 7: stack of (return_dest_var, continuation_block_id)
+    std::vector<std::pair<std::string, std::uint32_t>> m_return_dest;
+
     // ── Statement lowering ───────────────────────────
     void lower_stmts(const std::vector<Stmt>& stmts);
     void lower_stmt(const Stmt& s);
@@ -28,11 +39,17 @@ private:
     void lower_while(const WhileNode& node);
     void lower_print(const PrintNode& node);
     void lower_block(const BlockNode& block);
+    // Phase 7
+    void lower_fn_decl(const FnDeclNode& node);
+    void lower_return(const ReturnNode& node);
+    void lower_array_decl(const ArrayDeclNode& node);
+    void lower_array_assign(const ArrayAssignNode& node);
 
     // ── Expression lowering → returns Operand ────────
-    // Emits instructions into the current block and
-    // returns an Operand holding the result.
     Operand lower_expr(const Expr& e);
+    // Phase 7
+    Operand lower_user_call(const UserCallExpr& node);
+    Operand lower_array_index(const ArrayIndexExpr& node);
 
     // Helpers
     void emit(Instr instr);

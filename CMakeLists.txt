@@ -73,6 +73,11 @@ add_executable(test_interval
 )
 target_link_libraries(test_interval PRIVATE aura_core Catch2::Catch2WithMain)
 
+add_executable(test_phase7
+    tests/test_phase7.cpp
+)
+target_link_libraries(test_phase7 PRIVATE aura_core Catch2::Catch2WithMain)
+
 include(CTest)
 include(Catch)
 catch_discover_tests(test_lexer)
@@ -81,3 +86,4 @@ catch_discover_tests(test_semantic)
 catch_discover_tests(test_dim)
 catch_discover_tests(test_interp)
 catch_discover_tests(test_interval)
+catch_discover_tests(test_phase7)

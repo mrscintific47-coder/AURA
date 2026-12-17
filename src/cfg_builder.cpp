@@ -49,6 +49,11 @@ void CfgBuilder::lower_stmt(const Stmt& s) {
         else if constexpr (std::is_same_v<T, WhileNode>)  lower_while(*p);
         else if constexpr (std::is_same_v<T, PrintNode>)  lower_print(*p);
         else if constexpr (std::is_same_v<T, ExprStmtNode>) lower_expr(p->expr);
+        // Phase 7
+        else if constexpr (std::is_same_v<T, FnDeclNode>)      lower_fn_decl(*p);
+        else if constexpr (std::is_same_v<T, ReturnNode>)       lower_return(*p);
+        else if constexpr (std::is_same_v<T, ArrayDeclNode>)    lower_array_decl(*p);
+        else if constexpr (std::is_same_v<T, ArrayAssignNode>)  lower_array_assign(*p);
     }, s);
 }
 
@@ -182,8 +187,130 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
             return Operand::var(dest);
         }
 
+        // Phase 7
+        else if constexpr (std::is_same_v<T, UserCallExpr>) {
+            return lower_user_call(*p);
+        }
+        else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
+            return lower_array_index(*p);
+        }
+
         return Operand::iconst(0); // unreachable
     }, e);
+}
+
+// ── lower_fn_decl (Phase 7) ──────────────────────────────────
+// Register the function body and param names for inline expansion.
+// No CFG instructions are emitted at the declaration site.
+void CfgBuilder::lower_fn_decl(const FnDeclNode& node) {
+    m_fn_bodies[node.name] = &node.body;
+    m_fn_params[node.name] = node.params;
+}
+
+// ── lower_return (Phase 7) ───────────────────────────────────
+// Emit: return_dest = src; jump continuation_bb
+void CfgBuilder::lower_return(const ReturnNode& node) {
+    if (m_return_dest.empty()) return; // top-level (no-op; semantic pass blocks this)
+
+    auto [ret_var, cont_bb] = m_return_dest.back();
+
+    if (node.value.has_value()) {
+        Operand src = lower_expr(*node.value);
+        emit(InstrAssign{ret_var, src});
+    } else {
+        emit(InstrAssign{ret_var, Operand::fconst(0.0)}); // void → 0
+    }
+    m_cfg->current().term = TermJump{cont_bb};
+
+    // Start an unreachable block so the builder stays valid
+    m_cfg->new_block("after_return");
+}
+
+// ── lower_array_decl (Phase 7) ───────────────────────────────
+void CfgBuilder::lower_array_decl(const ArrayDeclNode& node) {
+    emit(InstrArrayDecl{node.name, node.size});
+}
+
+// ── lower_array_assign (Phase 7) ─────────────────────────────
+void CfgBuilder::lower_array_assign(const ArrayAssignNode& node) {
+    Operand idx = lower_expr(node.index);
+    Operand val = lower_expr(node.value);
+    emit(InstrArrayWrite{node.name, idx, val, node.loc});
+}
+
+// ── lower_user_call (Phase 7) ────────────────────────────────
+// Inline the callee body at the call site using a placeholder-patch strategy:
+//   1. Evaluate each argument operand.
+//   2. Emit param = arg assignments.
+//   3. Emit ret_var = 0.0 (default void/unset return).
+//   4. Push {ret_var, placeholder_id=0xFFFFFFFF} onto m_return_dest.
+//   5. lower_stmts(body) — lower_return will emit TermJump{placeholder}.
+//   6. new_block("fn_cont") — allocate the real continuation block.
+//   7. Patch all TermJump{placeholder} → real_cont.
+//   8. If the fall-through block has no term, add TermJump{real_cont}.
+//   9. Return Operand::var(ret_var).
+Operand CfgBuilder::lower_user_call(const UserCallExpr& node) {
+    auto it = m_fn_bodies.find(node.fn_name);
+    if (it == m_fn_bodies.end()) {
+        return Operand::fconst(0.0); // semantic pass already reported
+    }
+
+    const BlockNode* body = it->second;
+
+    // 1. Evaluate argument operands (before creating new scope, so they
+    //    resolve in the caller's context).
+    std::vector<Operand> arg_ops;
+    arg_ops.reserve(node.args.size());
+    for (const auto& arg : node.args) {
+        arg_ops.push_back(lower_expr(arg));
+    }
+
+    // 2. Emit param = arg assignments using the param names from m_fn_params
+    auto pit = m_fn_params.find(node.fn_name);
+    if (pit != m_fn_params.end()) {
+        const auto& params = pit->second;
+        for (std::size_t i = 0; i < params.size() && i < arg_ops.size(); ++i) {
+            emit(InstrAssign{params[i], arg_ops[i]});
+        }
+    }
+
+    // 2. Allocate return variable and default to 0.0
+    std::string ret_var = fresh();
+    emit(InstrAssign{ret_var, Operand::fconst(0.0)});
+
+    // 3. Push placeholder return destination
+    static constexpr std::uint32_t PLACEHOLDER = 0xFFFFFFFFu;
+    m_return_dest.push_back({ret_var, PLACEHOLDER});
+
+    // 4. Inline the body
+    lower_stmts(body->stmts);
+
+    // 5. Allocate the real continuation block
+    std::uint32_t real_cont = m_cfg->new_block("fn_cont_" + node.fn_name);
+
+    // 6. Patch all TermJump{PLACEHOLDER} → real_cont
+    for (auto& bb : m_cfg->blocks) {
+        if (auto* jmp = std::get_if<TermJump>(&bb.term)) {
+            if (jmp->target == PLACEHOLDER) jmp->target = real_cont;
+        }
+    }
+
+    // 7. If the fall-through (current) block still has TermExit, jump to cont
+    if (std::holds_alternative<TermExit>(m_cfg->current().term) &&
+        m_cfg->current().id != real_cont) {
+        m_cfg->current().term = TermJump{real_cont};
+    }
+
+    m_return_dest.pop_back();
+    return Operand::var(ret_var);
+}
+
+// ── lower_array_index (Phase 7) ──────────────────────────────
+Operand CfgBuilder::lower_array_index(const ArrayIndexExpr& node) {
+    Operand idx  = lower_expr(node.index);
+    std::string dest = fresh();
+    emit(InstrArrayRead{dest, node.name, idx, node.loc});
+    return Operand::var(dest);
 }
 
 } // namespace aura

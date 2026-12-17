@@ -62,39 +62,24 @@ private:
     const SymbolTable&   m_sym;
 
     std::vector<IntervalWarning> m_warnings;
-
-    // Per-block abstract state (at block ENTRY)
-    std::vector<AbstractState> m_states;
-
-    // How many times each block has been visited (for widening)
-    std::vector<int> m_visit_count;
+    std::vector<AbstractState>   m_states;
+    std::vector<int>             m_visit_count;
+    // Phase 7: array sizes tracked by InstrArrayDecl
+    std::unordered_map<std::string, std::int64_t> m_array_sizes;
 
     void warn(SourceLocation loc, const std::string& code,
               const std::string& msg);
 
-    // ── Seed entry state from quantity annotations + inputs ──
     AbstractState seed_entry(const CFG& cfg);
-
-    // ── Transfer function: apply one block to its entry state ─
-    // Returns the resulting state at block EXIT.
-    AbstractState apply_block(const BasicBlock& bb,
-                               AbstractState state);
-
-    // ── Single-instruction transfer ──────────────────────────
+    AbstractState apply_block(const BasicBlock& bb, AbstractState state);
     void apply_instr(const Instr& ins, AbstractState& state);
+    AbstractVal eval_operand(const Operand& op, const AbstractState& state) const;
 
-    // ── Expression evaluator → AbstractVal ───────────────────
-    AbstractVal eval_operand(const Operand& op,
-                              const AbstractState& state) const;
+    void check_div     (const AbstractVal& divisor,  SourceLocation loc);
+    void check_sqrt    (const AbstractVal& arg,       SourceLocation loc);
+    void check_overflow(const AbstractVal& val,       SourceLocation loc);
+    void check_bounds  (const AbstractVal& idx, std::int64_t size, SourceLocation loc); // Phase 7
 
-    // ── Safety checks ────────────────────────────────────────
-    void check_div (const AbstractVal& divisor,  SourceLocation loc);
-    void check_sqrt(const AbstractVal& arg,       SourceLocation loc);
-    void check_overflow(const AbstractVal& val,   SourceLocation loc);
-
-    // ── Branch refinement ────────────────────────────────────
-    // Returns a copy of `state` refined for the given condition
-    // along `true_branch` (true) or `false_branch` (false).
     AbstractState refine_state(const AbstractState& state,
                                 const Operand& cond,
                                 bool true_branch,

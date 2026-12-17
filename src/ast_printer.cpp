@@ -59,6 +59,30 @@ std::string AstPrinter::print_stmt(const Stmt& s) {
         else if constexpr (std::is_same_v<T, ExprStmtNode>) {
             return "(expr-stmt " + print_expr(p->expr) + ")";
         }
+        // ── Phase 7 ─────────────────────────────────────────
+        else if constexpr (std::is_same_v<T, FnDeclNode>) {
+            std::string r = "(fn " + p->name + " (";
+            for (std::size_t i = 0; i < p->params.size(); ++i) {
+                if (i) r += " ";
+                r += p->params[i];
+            }
+            r += ") " + do_block(p->body) + ")";
+            return r;
+        }
+        else if constexpr (std::is_same_v<T, ReturnNode>) {
+            if (p->value.has_value())
+                return "(return " + print_expr(*p->value) + ")";
+            return "(return)";
+        }
+        else if constexpr (std::is_same_v<T, ArrayDeclNode>) {
+            return "(array-decl " + p->name + " " +
+                   std::to_string(p->size) + ")";
+        }
+        else if constexpr (std::is_same_v<T, ArrayAssignNode>) {
+            return "(array-assign " + p->name +
+                   " " + print_expr(p->index) +
+                   " " + print_expr(p->value) + ")";
+        }
         return "?stmt";
     }, s);
 }
@@ -110,6 +134,17 @@ std::string AstPrinter::print_expr(const Expr& e) {
         else if constexpr (std::is_same_v<T, InputExpr>) {
             return "(input " + std::to_string(p->min_val) +
                    " " + std::to_string(p->max_val) + ")";
+        }
+        // ── Phase 7 ─────────────────────────────────────────
+        else if constexpr (std::is_same_v<T, UserCallExpr>) {
+            std::string r = "(call " + p->fn_name;
+            for (const auto& a : p->args) r += " " + print_expr(a);
+            r += ")";
+            return r;
+        }
+        else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
+            return "(array-index " + p->name +
+                   " " + print_expr(p->index) + ")";
         }
         return "?expr";
     }, e);
