@@ -1,0 +1,41 @@
+# ── CMake build artifacts ─────────────────────────────────────────────────────
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# ── Compiled binaries ─────────────────────────────────────────────────────────
+aura
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+
+# ── Catch2 / test output ──────────────────────────────────────────────────────
+Testing/
+CTestTestfile.cmake
+test_detail.xml
+
+# ── Graphviz / CFG exports ────────────────────────────────────────────────────
+*.dot
+*.dot.png
+*.dot.svg
+
+# ── Editor & OS junk ──────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Clangd / compile_commands ─────────────────────────────────────────────────
+compile_commands.json
+.clangd/
+.cache/

@@ -1,0 +1,266 @@
+(* ============================================================
+   PHYSIX v1 — Formal EBNF Grammar
+   Companion to PHYSIX_AURA_Project_Specification_v1.pdf
+   Phase 0 deliverable: docs/grammar.ebnf
+   ============================================================
+
+   NOTATION
+   --------
+   ::=        defines a production
+   |          alternation
+   { ... }    zero or more repetitions (Kleene star)
+   [ ... ]    zero or one (optional)
+   ( ... )    grouping
+   "..."      terminal literal
+   (* ... *)  comment
+
+   All terminals are case-sensitive.
+   Whitespace and line comments (//) are silently skipped between
+   any two tokens unless otherwise noted.
+   ============================================================ *)
+
+
+(* ---- TOP-LEVEL -------------------------------------------- *)
+
+program         ::= { statement } EOF ;
+
+
+(* ---- STATEMENTS ------------------------------------------- *)
+
+statement       ::= unit_decl
+                  | var_decl
+                  | assignment
+                  | if_stmt
+                  | while_stmt
+                  | print_stmt
+                  | expr_stmt    (* e.g. a bare function call *)
+                  ;
+
+(* 5.2 / §5.1 — unit alias declaration
+   "unit kilometre = 1000 metre;"
+   The scale MUST be a positive numeric literal (int or float).
+   The base_unit MUST name a previously declared unit OR a built-in
+   SI base unit name (metre, second, kilogram, ampere, kelvin,
+   mole, candela).                                                *)
+unit_decl       ::= "unit" IDENT "=" number base_unit ";" ;
+base_unit       ::= IDENT ;
+
+
+(* Variable declaration with optional quantity annotation.
+   Two legal syntactic forms:
+
+   (A) Implicit type, no quantity annotation:
+         distance = 12 kilometre;
+
+   (B) Explicit quantity annotation:
+         R: resistance = input(10, 1000) ohm;
+
+   The optional trailing unit_expr on the RHS attaches a unit to
+   the value produced by the expression.                          *)
+var_decl        ::= IDENT ":" quantity_name "=" rhs_expr ";"
+                  | IDENT "=" rhs_expr ";"
+                  ;
+
+(* Re-assignment after a variable has been declared.
+   The same two forms apply; the quantity annotation is NOT
+   repeated on re-assignment (§5.1: dimension cannot change).    *)
+assignment      ::= IDENT "=" rhs_expr ";" ;
+
+(* An rhs_expr is an expression optionally followed by a unit
+   annotation that scales the numeric result.
+   e.g.  12 kilometre        → expr=12,  unit=kilometre
+         input(0,100) volt   → expr=input(0,100), unit=volt
+         distance / elapsed  → no unit annotation               *)
+rhs_expr        ::= expression [ unit_annotation ] ;
+unit_annotation ::= IDENT ;        (* must resolve to a declared unit *)
+
+
+if_stmt         ::= "if" "(" expression ")" block
+                    [ "else" block ] ;
+
+while_stmt      ::= "while" "(" expression ")" block ;
+
+print_stmt      ::= "print" "(" expression ")" ";" ;
+
+expr_stmt       ::= expression ";" ;
+
+block           ::= "{" { statement } "}" ;
+
+
+(* ---- EXPRESSIONS (Pratt / precedence-climbing) ------------ *)
+(*
+   Precedence table (lowest → highest):
+   1.  ||                      left-associative
+   2.  &&                      left-associative
+   3.  == !=                   left-associative
+   4.  < <= > >=               left-associative
+   5.  + -                     left-associative
+   6.  * /                     left-associative
+   7.  ^ (or **)               RIGHT-associative  (integer exponent only)
+   8.  unary - !               right-to-left (prefix)
+   9.  postfix / primary       function calls, literals, grouped exprs
+*)
+
+expression      ::= logical_or ;
+
+logical_or      ::= logical_and { "||" logical_and } ;
+logical_and     ::= equality    { "&&" equality    } ;
+equality        ::= relational  { ( "==" | "!=" ) relational } ;
+relational      ::= additive    { ( "<" | "<=" | ">" | ">=" ) additive } ;
+additive        ::= multiplicative { ( "+" | "-" ) multiplicative } ;
+multiplicative  ::= exponent    { ( "*" | "/" ) exponent    } ;
+
+(* Right-associative integer exponentiation.
+   Only integer literal exponents are legal in v1 (§6.2).
+   "**" is accepted as a synonym for "^".                       *)
+exponent        ::= unary [ ( "^" | "**" ) unary ] ;
+
+unary           ::= ( "-" | "!" ) unary
+                  | primary
+                  ;
+
+primary         ::= INT_LITERAL
+                  | FLOAT_LITERAL
+                  | "pi"
+                  | IDENT
+                  | call_expr
+                  | convert_expr
+                  | input_expr
+                  | "(" expression ")"
+                  ;
+
+
+(* ---- BUILT-IN CALL FORMS ---------------------------------- *)
+
+(* sqrt, sin, cos each take exactly one expression argument.    *)
+call_expr       ::= ( "sqrt" | "sin" | "cos" ) "(" expression ")" ;
+
+(* convert(expr, target_unit) — explicit SI scale conversion.
+   target_unit must name a declared or built-in unit.          *)
+convert_expr    ::= "convert" "(" expression "," IDENT ")" ;
+
+(* input(min, max) — bounded runtime input.
+   min and max MUST be numeric literals (int or float) so the
+   interval analyser can seed a closed concrete interval.
+   The optional trailing unit_annotation attaches a unit to the
+   resulting value (see §5.1 example: input(10,1000) ohm).     *)
+input_expr      ::= "input" "(" number "," number ")" ;
+
+
+(* ---- QUANTITY NAMES --------------------------------------- *)
+(*
+   Built-in quantity names (§6.4). Exactly these strings are
+   recognized as quantity keywords; any other identifier used
+   after ":" is a semantic error.
+
+   mass | resistance | kelvin_temp | speed_of_light | elapsed_time
+*)
+quantity_name   ::= "mass"
+                  | "resistance"
+                  | "kelvin_temp"
+                  | "speed_of_light"
+                  | "elapsed_time"
+                  ;
+
+
+(* ---- LEXICAL TOKENS --------------------------------------- *)
+
+(*
+   IDENT      — starts with a letter or underscore, followed by
+                zero or more letters, digits, or underscores.
+                Keywords (unit, if, else, while, print, fn,
+                convert, input, sqrt, sin, cos, pi, mass,
+                resistance, kelvin_temp, speed_of_light,
+                elapsed_time) are reserved and may NOT be used
+                as variable or unit names.
+
+   INT_LITERAL    — one or more decimal digits, no leading zero
+                    except the literal zero itself.
+                    Represents a 32-bit signed integer value
+                    in [-2 147 483 648, 2 147 483 647].
+
+   FLOAT_LITERAL  — decimal digits, a "." separator, and more
+                    decimal digits; optional exponent part
+                    [eE][+-]?digits.
+                    Stored as IEEE-754 double (64-bit).
+
+   number         — INT_LITERAL | FLOAT_LITERAL
+                    (used only in contexts requiring a literal,
+                    e.g. unit scale and input bounds).
+
+   LINE_COMMENT   — "//" through end-of-line; discarded.
+   WHITESPACE     — spaces, tabs, \r, \n; discarded.
+*)
+
+IDENT           ::= ( LETTER | "_" ) { LETTER | DIGIT | "_" } ;
+INT_LITERAL     ::= DIGIT { DIGIT } ;
+FLOAT_LITERAL   ::= DIGIT { DIGIT } "." DIGIT { DIGIT }
+                    [ ( "e" | "E" ) [ "+" | "-" ] DIGIT { DIGIT } ] ;
+number          ::= INT_LITERAL | FLOAT_LITERAL ;
+
+LETTER          ::= "a".."z" | "A".."Z" ;
+DIGIT           ::= "0".."9" ;
+
+LINE_COMMENT    ::= "//" { ANY_CHAR_EXCEPT_NEWLINE } NEWLINE ;
+
+
+(* ============================================================
+   DISAMBIGUATION NOTES  (Phase 0 decisions)
+   ============================================================
+
+   D1. var_decl vs assignment
+       A var_decl and an assignment share identical surface syntax
+       "IDENT = rhs_expr ;".  The semantic pass (Phase 3) resolves
+       this: the FIRST occurrence of an IDENT on the LHS is a
+       declaration; subsequent occurrences are re-assignments.
+       The grammar is intentionally kept syntactically identical
+       so the parser builds the same AST node type; the semantic
+       pass promotes the first to a DeclNode.
+
+   D2. Unit annotation scope
+       A unit annotation after an expression (e.g. "12 kilometre")
+       binds tighter than any binary operator.
+       "12 kilometre + 1 metre" parses as "(12 kilometre) + (1 metre)",
+       NOT as "12 (kilometre + 1) metre".
+       Formally: unit_annotation is part of primary, not rhs_expr.
+       CORRECTION applied: unit_annotation is part of rhs_expr ONLY
+       at statement level (after "=" in a declaration/assignment)
+       to avoid ambiguity inside sub-expressions.  Inside a general
+       expression, a bare unit name is treated as an IDENT operand,
+       which the dimension checker rejects if used arithmetically.
+
+   D3. Exponent operator associativity
+       "^" and "**" are RIGHT-associative and accept only a unary
+       expression (not another exponentiation) on the right operand,
+       so "a ^ b ^ c" is a syntax error — write "a ^ (b ^ c)".
+       This prevents ambiguity in integer-only exponents.
+
+   D4. Negation vs subtraction
+       Unary "-" binds tighter than any binary operator.
+       "-a ^ 2" parses as "(-a) ^ 2", not "-(a ^ 2)".
+
+   D5. input() bounds must be literals
+       input(min, max) requires numeric literals, not arbitrary
+       expressions, so the interval analyser always has concrete
+       closed bounds at parse time.
+
+   D6. convert() is not an operator
+       "convert" is a built-in call form, not an infix cast operator,
+       to keep the grammar regular and left-to-right parseable.
+
+   D7. No implicit unit multiplication in general expressions
+       "12 kilometre" is legal ONLY as the direct RHS of "=" in a
+       declaration or assignment (via rhs_expr).  Writing
+       "distance * 2 metre" is a type error caught by the dimension
+       checker, not a syntax error.  This keeps the grammar
+       context-free and unambiguous.
+
+   D8. Reserved keywords cannot be IDENT
+       The lexer emits distinct token types for all reserved words.
+       A PHYSIX program cannot name a variable "unit", "if", "while",
+       "print", "input", "sqrt", "sin", "cos", "pi", "convert",
+       "mass", "resistance", "kelvin_temp", "speed_of_light",
+       "elapsed_time", "fn" (reserved for Phase 7), or "true"/"false"
+       (reserved for future boolean literals).
+
+   ============================================================ *)
