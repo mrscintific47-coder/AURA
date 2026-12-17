@@ -21,6 +21,9 @@ FetchContent_MakeAvailable(Catch2)
 add_library(aura_core STATIC
     src/source_manager.cpp
     src/lexer.cpp
+    src/ast.cpp
+    src/parser.cpp
+    src/ast_printer.cpp
 )
 target_include_directories(aura_core PUBLIC include)
 
@@ -36,6 +39,12 @@ add_executable(test_lexer
 )
 target_link_libraries(test_lexer PRIVATE aura_core Catch2::Catch2WithMain)
 
+add_executable(test_parser
+    tests/test_parser.cpp
+)
+target_link_libraries(test_parser PRIVATE aura_core Catch2::Catch2WithMain)
+
 include(CTest)
 include(Catch)
 catch_discover_tests(test_lexer)
+catch_discover_tests(test_parser)
