@@ -33,8 +33,9 @@ static AbstractVal quantity_seed(TokenKind qty) {
 
 // ── Constructor ─────────────────────────────────────────────
 IntervalEngine::IntervalEngine(const SourceManager& sm,
-                                const SymbolTable&   sym)
-    : m_sm(sm), m_sym(sym) {}
+                                const SymbolTable&   sym,
+                                bool use_quantity_seeding)
+    : m_sm(sm), m_sym(sym), m_use_quantity_seeding(use_quantity_seeding) {}
 
 void IntervalEngine::warn(SourceLocation loc, const std::string& code,
                            const std::string& msg) {
@@ -135,7 +136,18 @@ void IntervalEngine::apply_instr(const Instr& ins, AbstractState& st) {
         }
         else if constexpr (std::is_same_v<T, InstrInput>) {
             // input(min, max) seeds a closed interval [min, max]
-            st[i.dest] = AbstractVal::interval(i.min_val, i.max_val);
+            AbstractVal base = AbstractVal::interval(i.min_val, i.max_val);
+            // Phase 8 Mode B: narrow further with quantity constraint if present.
+            if (m_use_quantity_seeding && i.quantity.has_value()) {
+                AbstractVal qseed = quantity_seed(*i.quantity);
+                // If quality seed is strictly positive, enforce excludes_zero.
+                if (!qseed.is_top() && !qseed.is_bottom()) {
+                    base.excludes_zero = qseed.excludes_zero;
+                    // Also clamp lo to max(base.lo, qseed.lo) for stricter bound.
+                    if (qseed.lo > base.lo) base.lo = qseed.lo;
+                }
+            }
+            st[i.dest] = base;
         }
         else if constexpr (std::is_same_v<T, InstrCall>) {
             AbstractVal arg = eval_operand(i.arg, st);
@@ -441,6 +453,18 @@ void IntervalEngine::analyse(const CFG& cfg) {
                     if (i.op == BinOp::Div) {
                         AbstractVal rv = eval_operand(i.rhs, cur);
                         check_div(rv, dummy);
+                    }
+                    // Overflow check: applies only to int-typed operations.
+                    if (i.is_int && (i.op == BinOp::Mul ||
+                                     i.op == BinOp::Add ||
+                                     i.op == BinOp::Sub)) {
+                        AbstractVal lv = eval_operand(i.lhs, cur);
+                        AbstractVal rv = eval_operand(i.rhs, cur);
+                        AbstractVal result;
+                        if (i.op == BinOp::Mul) result = abs_mul(lv, rv);
+                        else if (i.op == BinOp::Add) result = abs_add(lv, rv);
+                        else result = abs_sub(lv, rv);
+                        check_overflow(result, dummy);
                     }
                 } else if constexpr (std::is_same_v<T, InstrCall>) {
                     if (i.fn == BuiltinFn::Sqrt) {

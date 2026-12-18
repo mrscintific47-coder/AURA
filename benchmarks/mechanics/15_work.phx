@@ -1,0 +1,8 @@
+// EXPECT: safe
+// W = F * d * cos(theta)
+f = input(0, 1000);
+d = input(0, 100);
+theta = 0.0;
+c = cos(theta);
+w = f * d * c;
+print(w);

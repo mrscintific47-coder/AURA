@@ -1,0 +1,6 @@
+// EXPECT: safe
+// P = W / t
+w = input(0, 1000);
+t: elapsed_time = input(1, 60) second;
+p = w / t;
+print(p);

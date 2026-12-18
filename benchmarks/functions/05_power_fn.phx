@@ -1,0 +1,9 @@
+// EXPECT: safe
+fn electrical_power(V, R) {
+    P = V * V / R;
+    return P;
+}
+R_val: resistance = input(1, 1000) ohm;
+V_val = input(0, 240);
+P_val = electrical_power(V_val, R_val);
+print(P_val);

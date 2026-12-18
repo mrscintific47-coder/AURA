@@ -1,0 +1,8 @@
+// EXPECT: safe
+// R = v0^2 * sin(2*theta) / g   (approximate: use 0 for sin)
+v0 = input(1, 100);
+g = 9.81;
+angle = 0.0;
+s = sin(angle);
+range = v0 * v0 * s / g;
+print(range);

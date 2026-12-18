@@ -1,0 +1,6 @@
+// EXPECT: safe
+// Q = C * V
+C = input(1, 1000);
+V = input(0, 240);
+Q = C * V;
+print(Q);

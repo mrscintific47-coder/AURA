@@ -1,0 +1,8 @@
+// EXPECT: safe
+// Store temperature measurements
+temps = arr[3];
+temps[0] = input(200, 500);
+temps[1] = input(200, 500);
+temps[2] = input(200, 500);
+avg = (temps[0] + temps[1] + temps[2]) / 3.0;
+print(avg);

@@ -1,0 +1,7 @@
+// EXPECT: bounds
+// Index can go negative: base - 3 is in [-3, 1]
+data = arr[5];
+base = input(0, 4);
+i = base - 3;
+data[i] = 1.0;
+print(i);

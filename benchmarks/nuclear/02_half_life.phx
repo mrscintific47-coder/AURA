@@ -1,0 +1,6 @@
+// EXPECT: safe
+// t_half = ln(2) / lambda  (lambda > 0)
+lam = input(1, 1000);
+ln2 = 0.693147;
+t_half = ln2 / lam;
+print(t_half);

@@ -1,0 +1,7 @@
+// EXPECT: safe
+// omega = sqrt(k/m)
+k = input(1, 10000);
+m: mass = input(1, 100) kilogram;
+ratio = k / m;
+omega = sqrt(ratio);
+print(omega);

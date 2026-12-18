@@ -1,0 +1,6 @@
+// EXPECT: safe
+// KE = 0.5 * m * v^2
+m: mass = input(1, 100) kilogram;
+v = input(0, 50);
+ke = m * v * v;
+print(ke);

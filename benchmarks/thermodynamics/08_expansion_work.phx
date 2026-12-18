@@ -1,0 +1,6 @@
+// EXPECT: safe
+// W = P * dV (adiabatic expansion)
+P = input(100000, 500000);
+dV = input(0, 10);
+W = P * dV;
+print(W);

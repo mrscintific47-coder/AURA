@@ -1,0 +1,6 @@
+// EXPECT: neg-sqrt
+// Computing sqrt of possibly-negative expression
+base = input(0, 5);
+x = base - 10.0;
+y = sqrt(x);
+print(y);

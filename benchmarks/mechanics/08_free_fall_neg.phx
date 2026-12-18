@@ -1,0 +1,7 @@
+// EXPECT: neg-sqrt
+// h = base - 15 can go negative when base is in [0,5]
+base = input(0, 5);
+h = base - 15.0;
+arg = 2.0 * 9.81 * h;
+v = sqrt(arg);
+print(v);

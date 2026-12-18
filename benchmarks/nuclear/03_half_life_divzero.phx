@@ -1,0 +1,6 @@
+// EXPECT: divzero
+// lambda unguarded
+lam = input(0, 1000);
+ln2 = 0.693147;
+t_half = ln2 / lam;
+print(t_half);

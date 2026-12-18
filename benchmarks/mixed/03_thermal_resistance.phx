@@ -1,0 +1,6 @@
+// EXPECT: safe
+// Q = dT / R_thermal  (R_thermal > 0)
+R_th: resistance = input(1, 100) ohm;
+dT = input(0, 1000);
+Q = dT / R_th;
+print(Q);

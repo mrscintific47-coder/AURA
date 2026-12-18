@@ -1,0 +1,6 @@
+// EXPECT: safe
+// dS = Q / T
+Q = input(100, 10000);
+T: kelvin_temp = input(100, 1000) kelvin;
+dS = Q / T;
+print(dS);

@@ -1,0 +1,9 @@
+// EXPECT: safe
+// 1/f = 1/do + 1/di  — compute image distance
+// Use 1/f - 1/do = 1/di  (f > 0, do > 0)
+f = input(1, 100);
+do_ = input(1, 1000);
+inv_f = 1.0 / f;
+inv_do = 1.0 / do_;
+inv_di = inv_f - inv_do;
+print(inv_di);

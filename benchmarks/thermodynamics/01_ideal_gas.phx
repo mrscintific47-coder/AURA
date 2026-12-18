@@ -1,0 +1,8 @@
+// EXPECT: safe
+// P = n * R * T / V  (T > 0, V > 0)
+n = input(1, 10);
+R_gas = 8.314;
+T: kelvin_temp = input(100, 500) kelvin;
+V = input(1, 100);
+P = n * R_gas * T / V;
+print(P);

@@ -1,0 +1,6 @@
+// EXPECT: safe
+// f_beat = |f1 - f2|
+f1 = input(400, 500);
+f2 = input(405, 510);
+delta = f1 - f2;
+print(delta);

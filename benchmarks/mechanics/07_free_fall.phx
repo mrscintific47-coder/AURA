@@ -1,0 +1,7 @@
+// EXPECT: safe
+// v = sqrt(2 * g * h)
+g = 9.81;
+h = input(0, 100);
+arg = 2.0 * g * h;
+v = sqrt(arg);
+print(v);

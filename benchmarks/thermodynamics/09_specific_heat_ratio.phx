@@ -1,0 +1,6 @@
+// EXPECT: safe
+// gamma = Cp / Cv  (Cv > 0)
+Cp = input(1, 100);
+Cv = input(1, 50);
+gamma = Cp / Cv;
+print(gamma);

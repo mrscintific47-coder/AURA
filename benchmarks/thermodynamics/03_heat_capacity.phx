@@ -1,0 +1,7 @@
+// EXPECT: safe
+// Q = m * c * dT
+m: mass = input(1, 50) kilogram;
+c_p = 4186.0;
+dT = input(0, 100);
+Q = m * c_p * dT;
+print(Q);

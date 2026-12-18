@@ -1,0 +1,7 @@
+// EXPECT: safe
+// E = 0.5 * m * A^2 * omega^2
+m: mass = input(1, 100) kilogram;
+A = input(0, 10);
+omega = input(1, 1000);
+E = m * A * A * omega * omega;
+print(E);

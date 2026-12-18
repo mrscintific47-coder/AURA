@@ -1,0 +1,8 @@
+// EXPECT: safe
+// Q = k * A * dT / L  (L > 0)
+k = input(1, 500);
+A = input(0, 10);
+dT = input(0, 100);
+L = input(1, 10);
+Q = k * A * dT / L;
+print(Q);

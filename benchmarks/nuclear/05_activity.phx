@@ -1,0 +1,6 @@
+// EXPECT: safe
+// A = lambda * N
+lam = input(1, 1000);
+N = input(1000, 1000000);
+A = lam * N;
+print(A);

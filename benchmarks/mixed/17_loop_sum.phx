@@ -1,0 +1,10 @@
+// EXPECT: safe
+// Accumulate with bounded counter
+counter = 0;
+total = 0.0;
+limit = input(1, 10);
+n = 5;
+total = total + n;
+total = total + n;
+total = total + n;
+print(total);

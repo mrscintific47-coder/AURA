@@ -1,0 +1,11 @@
+// EXPECT: safe
+// Series circuit: V = I * R_total  (all R > 0)
+R1: resistance = input(10, 1000) ohm;
+R2: resistance = input(10, 1000) ohm;
+V = input(0, 240);
+R_total = R1 + R2;
+I = V / R_total;
+P1 = I * I * R1;
+P2 = I * I * R2;
+print(P1);
+print(P2);

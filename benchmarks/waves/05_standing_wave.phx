@@ -1,0 +1,6 @@
+// EXPECT: safe
+// lambda_n = 2L / n  (n > 0)
+L = input(1, 10);
+n = input(1, 10);
+lam = 2.0 * L / n;
+print(lam);

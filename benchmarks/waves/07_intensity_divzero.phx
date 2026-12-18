@@ -1,0 +1,7 @@
+// EXPECT: divzero
+// r might be 0
+P = input(1, 1000);
+r = input(0, 100);
+area = 4.0 * pi * r * r;
+intensity = P / area;
+print(intensity);

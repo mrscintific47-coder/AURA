@@ -1,0 +1,6 @@
+// EXPECT: safe
+// a = Δv / Δt (Δt > 0)
+dt: elapsed_time = input(1, 50) second;
+dv = input(-100, 100);
+a = dv / dt;
+print(a);

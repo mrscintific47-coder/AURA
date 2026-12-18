@@ -1,0 +1,9 @@
+// EXPECT: safe
+// P = sigma * A * T^4
+sigma = 5.67e-8;
+A = input(1, 10);
+T: kelvin_temp = input(300, 6000) kelvin;
+T2 = T * T;
+T4 = T2 * T2;
+P = sigma * A * T4;
+print(P);

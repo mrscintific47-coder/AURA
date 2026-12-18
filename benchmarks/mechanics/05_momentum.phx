@@ -1,0 +1,6 @@
+// EXPECT: safe
+// p = m * v
+m: mass = input(1, 100) kilogram;
+v = input(-50, 50);
+p = m * v;
+print(p);

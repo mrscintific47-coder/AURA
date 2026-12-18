@@ -1,0 +1,6 @@
+// EXPECT: divzero
+// t can be 0 when no quantity annotation
+t = input(0, 100) second;
+d = input(0, 1000) metre;
+v = d / t;
+print(v);

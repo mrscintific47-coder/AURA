@@ -1,0 +1,5 @@
+// EXPECT: safe
+// T = 1 / f  (f > 0)
+f = input(1, 10000);
+T = 1.0 / f;
+print(T);

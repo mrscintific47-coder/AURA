@@ -1,0 +1,10 @@
+// EXPECT: safe
+// Q = pi * r^4 * dP / (8 * mu * L)  (mu, L > 0)
+r = input(1, 100);
+dP = input(0, 100000);
+mu = input(1, 1000);
+L = input(1, 1000);
+num = pi * r * r * r * r * dP;
+den = 8.0 * mu * L;
+Q = num / den;
+print(Q);

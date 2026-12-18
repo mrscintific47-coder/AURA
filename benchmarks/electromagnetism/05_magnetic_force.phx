@@ -1,0 +1,9 @@
+// EXPECT: safe
+// F = q * v * B * sin(theta)
+q = input(1, 100);
+v = input(0, 1000);
+B = input(0, 10);
+theta = 1.5707963;
+s = sin(theta);
+F = q * v * B * s;
+print(F);

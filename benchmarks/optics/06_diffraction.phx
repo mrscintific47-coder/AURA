@@ -1,0 +1,8 @@
+// EXPECT: safe
+// y = m * lambda * L / d  (d > 0)
+m = input(1, 10);
+lam = 500.0;
+L = input(100, 1000);
+d = input(1, 10);
+y = m * lam * L / d;
+print(y);

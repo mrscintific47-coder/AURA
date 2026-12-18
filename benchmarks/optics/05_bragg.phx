@@ -1,0 +1,8 @@
+// EXPECT: safe
+// 2 * d * sin(theta) = n * lambda  — compute d
+n = input(1, 5);
+lam = input(1, 1000);
+theta = input(0, 1);
+s = sin(theta);
+d = n * lam / (2.0 * s);
+print(d);

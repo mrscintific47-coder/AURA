@@ -1,0 +1,7 @@
+// EXPECT: safe
+// PE = m * g * h
+g = 9.81;
+m: mass = input(1, 200) kilogram;
+h = input(0, 100);
+pe = m * g * h;
+print(pe);

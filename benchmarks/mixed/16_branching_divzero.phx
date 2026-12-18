@@ -1,0 +1,5 @@
+// EXPECT: divzero
+// Division outside the guard
+x = input(0, 100);
+y = 10.0 / x;
+print(y);

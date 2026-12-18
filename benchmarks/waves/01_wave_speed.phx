@@ -1,0 +1,6 @@
+// EXPECT: safe
+// v = f * lambda  (f > 0)
+f = input(1, 10000);
+lam = input(1, 1000);
+v = f * lam;
+print(v);

@@ -1,0 +1,6 @@
+// EXPECT: safe
+// E = delta_m * c^2
+delta_m: mass = input(1, 1000) kilogram;
+c: speed_of_light = input(299792458, 299792458);
+E = delta_m * c * c;
+print(E);

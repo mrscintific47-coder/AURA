@@ -1,0 +1,6 @@
+// EXPECT: divzero
+// f or do may be 0
+f = input(0, 100);
+do_ = input(0, 1000);
+inv_f = 1.0 / f;
+print(inv_f);

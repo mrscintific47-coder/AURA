@@ -1,0 +1,9 @@
+// EXPECT: safe
+fn kinetic_energy(m, v) {
+    ke = m * v * v;
+    return ke;
+}
+mass_val: mass = input(1, 100) kilogram;
+vel_val = input(0, 50);
+result = kinetic_energy(mass_val, vel_val);
+print(result);

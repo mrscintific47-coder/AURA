@@ -1,0 +1,7 @@
+// EXPECT: safe
+// E = k * q / r^2  (r > 0)
+k = 8.99e9;
+q = input(1, 100);
+r = input(1, 100);
+E = k * q / (r * r);
+print(E);

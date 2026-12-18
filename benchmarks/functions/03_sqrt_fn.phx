@@ -1,0 +1,10 @@
+// EXPECT: safe
+fn speed_from_ke(ke, m) {
+    ratio = ke / m;
+    v = sqrt(ratio);
+    return v;
+}
+ke_val = input(0, 10000);
+m_val: mass = input(1, 100) kilogram;
+v_val = speed_from_ke(ke_val, m_val);
+print(v_val);

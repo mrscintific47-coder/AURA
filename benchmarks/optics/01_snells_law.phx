@@ -1,0 +1,7 @@
+// EXPECT: safe
+// n1 * sin(t1) = n2 * sin(t2)   — compute refracted angle
+n1 = input(1, 2);
+theta1 = input(0, 1);
+s1 = sin(theta1);
+ratio = n1 * s1;
+print(ratio);

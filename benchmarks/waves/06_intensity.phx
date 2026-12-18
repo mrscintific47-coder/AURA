@@ -1,0 +1,7 @@
+// EXPECT: safe
+// I = P / (4 * pi * r^2)  (r > 0)
+P = input(1, 1000);
+r = input(1, 100);
+area = 4.0 * pi * r * r;
+intensity = P / area;
+print(intensity);

@@ -1,0 +1,7 @@
+// EXPECT: safe
+// B = mu0 * I / (2 * pi * r)  (r > 0)
+mu0 = 1.25663706e-6;
+I = input(0, 100);
+r = input(1, 100);
+B = mu0 * I / (2.0 * pi * r);
+print(B);

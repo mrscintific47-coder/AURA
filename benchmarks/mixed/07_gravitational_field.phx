@@ -1,0 +1,7 @@
+// EXPECT: safe
+// g_field = G * M / r^2  (r > 0)
+G = 6.674e-11;
+M = input(1e10, 1e30);
+r = input(1000, 1e12);
+g_field = G * M / (r * r);
+print(g_field);

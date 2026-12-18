@@ -1,0 +1,7 @@
+// EXPECT: safe
+// T = 2*pi*sqrt(L/g)
+L = input(1, 10);
+g = 9.81;
+ratio = L / g;
+T = 2.0 * pi * sqrt(ratio);
+print(T);

@@ -55,9 +55,13 @@ struct Operand {
 
 // ── Instructions ─────────────────────────────────────────────
 struct InstrAssign   { std::string dest; Operand src; };
-struct InstrBinOp    { std::string dest; BinOp op; Operand lhs; Operand rhs; };
+struct InstrBinOp    { std::string dest; BinOp op; Operand lhs; Operand rhs;
+                       bool is_int = false; // true when result type is int (overflow check)
+                     };
 struct InstrUnaryOp  { std::string dest; UnaryOp op; Operand src; };
-struct InstrInput    { std::string dest; double min_val; double max_val; };
+struct InstrInput    { std::string dest; double min_val; double max_val;
+                       std::optional<TokenKind> quantity; // nullopt = no annotation
+                     };
 struct InstrCall     { std::string dest; BuiltinFn fn; Operand arg; };
 struct InstrConvert  { std::string dest; Operand src; std::string unit; };
 struct InstrPrint    { Operand src; };

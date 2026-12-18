@@ -1,0 +1,6 @@
+// EXPECT: safe
+// E = 0.5 * C * V^2
+C = input(1, 1000);
+V = input(0, 100);
+E = C * V * V;
+print(E);

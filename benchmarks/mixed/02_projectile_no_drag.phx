@@ -1,0 +1,7 @@
+// EXPECT: safe
+// y = v0*t - 0.5*g*t^2  (no division)
+v0 = input(0, 100);
+g = 9.81;
+t: elapsed_time = input(0, 20) second;
+y = v0 * t - 0.5 * g * t * t;
+print(y);

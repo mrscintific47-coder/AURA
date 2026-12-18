@@ -1,0 +1,8 @@
+// EXPECT: safe
+// x = A * cos(omega * t)
+A = input(0, 10);
+omega = input(1, 100);
+t: elapsed_time = input(0, 100) second;
+phase = omega * t;
+x = A * cos(phase);
+print(x);

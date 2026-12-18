@@ -1,0 +1,8 @@
+// EXPECT: safe
+// P = P0 * exp(-h / H)  — approximate with linear
+P0 = 101325.0;
+h = input(0, 10000);
+H = 8500.0;
+ratio = h / H;
+P_approx = P0 - ratio * P0;
+print(P_approx);

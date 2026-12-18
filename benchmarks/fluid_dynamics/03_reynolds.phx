@@ -1,0 +1,8 @@
+// EXPECT: safe
+// Re = rho * v * L / mu  (mu > 0)
+rho = input(1, 1000);
+v = input(0, 100);
+L = input(1, 100);
+mu = input(1, 1000);
+Re = rho * v * L / mu;
+print(Re);

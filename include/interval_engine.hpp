@@ -46,7 +46,8 @@ public:
     static constexpr int WIDEN_THRESHOLD = 3;
 
     IntervalEngine(const SourceManager& sm,
-                   const SymbolTable&   sym);
+                   const SymbolTable&   sym,
+                   bool use_quantity_seeding = true);
 
     // Run the fixed-point analysis on a CFG.
     void analyse(const CFG& cfg);
@@ -57,9 +58,13 @@ public:
     // Abstract state at the entry of each block (after analysis)
     const AbstractState& state_at(std::uint32_t block_id) const;
 
+    // Phase 8: Mode A (false) = baseline; Mode B (true) = quantity seeding.
+    bool use_quantity_seeding() const { return m_use_quantity_seeding; }
+
 private:
     const SourceManager& m_sm;
     const SymbolTable&   m_sym;
+    bool                 m_use_quantity_seeding;
 
     std::vector<IntervalWarning> m_warnings;
     std::vector<AbstractState>   m_states;

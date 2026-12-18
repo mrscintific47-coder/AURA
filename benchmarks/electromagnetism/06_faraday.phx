@@ -1,0 +1,7 @@
+// EXPECT: safe
+// EMF = -N * dPhi / dt  (dt > 0)
+N = input(1, 1000);
+dPhi = input(-10, 10);
+dt: elapsed_time = input(1, 100) second;
+EMF = N * dPhi / dt;
+print(EMF);

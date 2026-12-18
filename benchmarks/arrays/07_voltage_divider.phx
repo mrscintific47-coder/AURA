@@ -1,0 +1,8 @@
+// EXPECT: safe
+// V_out = V_in * R2 / (R1 + R2)
+R1: resistance = input(100, 10000) ohm;
+R2: resistance = input(100, 10000) ohm;
+V_in = input(1, 24);
+denom = R1 + R2;
+V_out = V_in * R2 / denom;
+print(V_out);

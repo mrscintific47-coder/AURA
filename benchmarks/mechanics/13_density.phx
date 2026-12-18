@@ -1,0 +1,6 @@
+// EXPECT: safe
+// rho = m / V (V > 0)
+m: mass = input(1, 1000) kilogram;
+vol = input(1, 100);
+rho = m / vol;
+print(rho);

@@ -1,0 +1,8 @@
+// EXPECT: safe
+// v_e = sqrt(2*G*M/r)  (r > 0)
+G = 6.674e-11;
+M = input(1000000, 1000000000);
+r = input(1000, 100000000);
+arg = 2.0 * G * M / r;
+v_e = sqrt(arg);
+print(v_e);

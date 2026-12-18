@@ -9,7 +9,8 @@
 
 namespace aura {
 
-CfgBuilder::CfgBuilder(const SourceManager& sm) : m_sm(sm) {}
+CfgBuilder::CfgBuilder(const SourceManager& sm, const SymbolTable* sym)
+    : m_sm(sm), m_sym(sym) {}
 
 // ── build ────────────────────────────────────────────────────
 CFG CfgBuilder::build(const ProgramNode& prog) {
@@ -59,6 +60,19 @@ void CfgBuilder::lower_stmt(const Stmt& s) {
 
 // ── lower_assign ─────────────────────────────────────────────
 void CfgBuilder::lower_assign(const AssignNode& node) {
+    // Phase 8: if the RHS is input() and the LHS has a quantity annotation,
+    // emit InstrInput with the quantity so the interval engine can apply
+    // Mode-B seeding directly (no extra temp + assign round-trip).
+    if (const auto* ip = std::get_if<std::unique_ptr<InputExpr>>(&node.rhs)) {
+        std::optional<TokenKind> qty;
+        if (m_sym) {
+            const Symbol* sym = m_sym->lookup(node.lhs);
+            if (sym && sym->quantity.has_value())
+                qty = sym->quantity;
+        }
+        emit(InstrInput{node.lhs, (*ip)->min_val, (*ip)->max_val, qty});
+        return;
+    }
     Operand rhs = lower_expr(node.rhs);
     emit(InstrAssign{node.lhs, rhs});
 }
@@ -156,7 +170,18 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
             Operand lhs = lower_expr(p->lhs);
             Operand rhs = lower_expr(p->rhs);
             std::string dest = fresh();
-            emit(InstrBinOp{dest, p->op, lhs, rhs});
+            // Mark as int if both operands resolve to int-typed values.
+            bool is_int = false;
+            auto operand_is_int = [&](const Operand& op) -> bool {
+                if (op.kind == Operand::Kind::IntConst) return true;
+                if (op.kind == Operand::Kind::Var && m_sym) {
+                    const Symbol* s = m_sym->lookup(op.name);
+                    if (s && s->type == ValueType::Int) return true;
+                }
+                return false;
+            };
+            if (operand_is_int(lhs) && operand_is_int(rhs)) is_int = true;
+            emit(InstrBinOp{dest, p->op, lhs, rhs, is_int});
             return Operand::var(dest);
         }
 
@@ -182,8 +207,11 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
         }
 
         else if constexpr (std::is_same_v<T, InputExpr>) {
+            // When reached here, the InputExpr is NOT the direct RHS of an
+            // AssignNode (lower_assign handles that case with quantity lookup).
+            // Emit a plain InstrInput with no quantity annotation.
             std::string dest = fresh();
-            emit(InstrInput{dest, p->min_val, p->max_val});
+            emit(InstrInput{dest, p->min_val, p->max_val, std::nullopt});
             return Operand::var(dest);
         }
 

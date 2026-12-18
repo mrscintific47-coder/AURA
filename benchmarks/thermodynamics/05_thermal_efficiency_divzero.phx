@@ -1,0 +1,6 @@
+// EXPECT: divzero
+// T_hot unguarded
+T_hot = input(0, 1000);
+T_cold = input(200, 400);
+eta = 1.0 - T_cold / T_hot;
+print(eta);

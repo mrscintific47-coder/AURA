@@ -1,0 +1,7 @@
+// EXPECT: safe
+// Index always in [0, 4]
+data = arr[5];
+i = input(0, 4);
+data[i] = 42.0;
+x = data[i];
+print(x);

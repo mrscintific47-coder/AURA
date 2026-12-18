@@ -1,0 +1,6 @@
+// EXPECT: safe
+// M = -di / do  (do > 0)
+di = input(-100, 100);
+do_ = input(1, 1000);
+M = di / do_;
+print(M);

@@ -1,0 +1,6 @@
+// EXPECT: safe
+// v = d / t  (t seeded [1,100] — strictly positive)
+t: elapsed_time = input(1, 100) second;
+d = input(0, 1000) metre;
+v = d / t;
+print(v);

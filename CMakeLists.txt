@@ -78,6 +78,16 @@ add_executable(test_phase7
 )
 target_link_libraries(test_phase7 PRIVATE aura_core Catch2::Catch2WithMain)
 
+# ── Phase 8: test suite ────────────────────────────────────────────────────────
+add_executable(test_phase8
+    tests/test_phase8.cpp
+)
+target_link_libraries(test_phase8 PRIVATE aura_core Catch2::Catch2WithMain)
+
+# ── Phase 8: evaluation runner (not a Catch2 test; standalone CLI tool) ────────
+add_executable(eval_runner tools/eval_runner.cpp)
+target_include_directories(eval_runner PRIVATE include)
+
 include(CTest)
 include(Catch)
 catch_discover_tests(test_lexer)
@@ -87,3 +97,5 @@ catch_discover_tests(test_dim)
 catch_discover_tests(test_interp)
 catch_discover_tests(test_interval)
 catch_discover_tests(test_phase7)
+# Phase 8 test names contain special chars; use a plain add_test instead of discover.
+add_test(NAME test_phase8 COMMAND test_phase8)

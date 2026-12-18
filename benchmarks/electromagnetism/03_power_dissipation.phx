@@ -1,0 +1,6 @@
+// EXPECT: safe
+// P = I^2 * R
+R: resistance = input(1, 1000) ohm;
+I = input(0, 10);
+P = I * I * R;
+print(P);

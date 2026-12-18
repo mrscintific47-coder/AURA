@@ -1,0 +1,10 @@
+// EXPECT: safe
+fn pendulum_period(L) {
+    g = 9.81;
+    ratio = L / g;
+    T = 2.0 * pi * sqrt(ratio);
+    return T;
+}
+L_val = input(1, 10);
+T_val = pendulum_period(L_val);
+print(T_val);

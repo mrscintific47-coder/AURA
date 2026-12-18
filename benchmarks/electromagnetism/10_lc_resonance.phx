@@ -1,0 +1,7 @@
+// EXPECT: safe
+// omega = 1 / sqrt(L * C)  (L,C > 0)
+L = input(1, 1000);
+C = input(1, 1000);
+LC = L * C;
+omega = 1.0 / sqrt(LC);
+print(omega);

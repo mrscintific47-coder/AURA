@@ -1,0 +1,10 @@
+// EXPECT: safe
+// f_obs = f_src * (v + v_obs) / (v + v_src)  (denominator > 0)
+f_src = input(100, 10000);
+v_sound = 343.0;
+v_obs = input(0, 50);
+v_src = input(0, 50);
+num = v_sound + v_obs;
+den = v_sound + v_src;
+f_obs = f_src * num / den;
+print(f_obs);

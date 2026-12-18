@@ -1,0 +1,6 @@
+// EXPECT: safe
+// a = v^2 / r  (r > 0)
+r = input(1, 50);
+v = input(0, 30);
+a = v * v / r;
+print(a);

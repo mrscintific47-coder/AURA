@@ -1,0 +1,6 @@
+// EXPECT: safe
+// eta = 1 - T_cold / T_hot  (T_hot > 0)
+T_hot: kelvin_temp = input(500, 1000) kelvin;
+T_cold: kelvin_temp = input(200, 400) kelvin;
+eta = 1.0 - T_cold / T_hot;
+print(eta);

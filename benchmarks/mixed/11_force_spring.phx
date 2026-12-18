@@ -1,0 +1,6 @@
+// EXPECT: safe
+// F = -k * x
+k = input(1, 10000);
+x = input(-10, 10);
+F = k * x;
+print(F);

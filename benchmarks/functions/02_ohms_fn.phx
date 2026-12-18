@@ -1,0 +1,9 @@
+// EXPECT: safe
+fn current(V, R) {
+    I = V / R;
+    return I;
+}
+R_val: resistance = input(10, 1000) ohm;
+V_val = input(0, 240);
+I_val = current(V_val, R_val);
+print(I_val);

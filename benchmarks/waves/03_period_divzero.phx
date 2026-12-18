@@ -1,0 +1,5 @@
+// EXPECT: divzero
+// f could be 0
+f = input(0, 10000);
+T = 1.0 / f;
+print(T);

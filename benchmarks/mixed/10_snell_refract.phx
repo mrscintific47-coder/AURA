@@ -1,0 +1,9 @@
+// EXPECT: safe
+// r = arcsin(n1/n2 * sin(i))  — just compute n1*sin(i)
+n1 = input(1, 2);
+n2 = input(1, 3);
+theta_i = input(0, 1);
+s = sin(theta_i);
+ratio = n1 / n2;
+val = ratio * s;
+print(val);

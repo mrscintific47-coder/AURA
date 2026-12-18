@@ -1,0 +1,7 @@
+// EXPECT: safe
+// P + 0.5*rho*v^2 + rho*g*h = const
+// Compute dynamic pressure component
+rho = input(1, 1000);
+v = input(0, 100);
+dp = rho * v * v;
+print(dp);

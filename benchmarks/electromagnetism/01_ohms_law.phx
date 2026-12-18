@@ -1,0 +1,6 @@
+// EXPECT: safe
+// I = V / R  (R > 0)
+R: resistance = input(1, 1000) ohm;
+V = input(0, 240);
+I = V / R;
+print(I);

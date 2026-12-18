@@ -1,0 +1,6 @@
+// EXPECT: safe
+// N(t) = N0 * e^(-lambda*t)  — just compute lambda*t
+lam = input(1, 100);
+t: elapsed_time = input(0, 1000) second;
+exponent = lam * t;
+print(exponent);

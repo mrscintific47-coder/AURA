@@ -1,0 +1,6 @@
+// EXPECT: divzero
+// r might be 0
+r = input(0, 50);
+v = input(0, 30);
+a = v * v / r;
+print(a);

@@ -1,0 +1,6 @@
+// EXPECT: overflow
+// Large integer multiplication exceeds INT_MAX (2^31 - 1 = 2147483647)
+a = 100000;
+b = 200000;
+c = a * b;
+print(c);

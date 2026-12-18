@@ -1,0 +1,6 @@
+// EXPECT: safe
+// tau = R * C  (R > 0)
+R: resistance = input(100, 100000) ohm;
+C = input(1, 10000);
+tau = R * C;
+print(tau);

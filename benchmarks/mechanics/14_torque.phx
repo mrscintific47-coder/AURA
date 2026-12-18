@@ -1,0 +1,8 @@
+// EXPECT: safe
+// tau = F * r * sin(theta)
+f = input(0, 500);
+r = input(0, 10);
+theta = 0.785398;
+s = sin(theta);
+tau = f * r * s;
+print(tau);

@@ -1,0 +1,6 @@
+// EXPECT: divzero
+// C might be 0 when computing V = Q / C
+Q = input(1, 1000);
+C = input(0, 100);
+V = Q / C;
+print(V);

@@ -1,0 +1,6 @@
+// EXPECT: bounds
+// Index [0, 10] but array size 5
+data = arr[5];
+i = input(0, 10);
+x = data[i];
+print(x);

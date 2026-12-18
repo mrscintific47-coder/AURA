@@ -1,0 +1,8 @@
+// EXPECT: divzero
+// V might be 0
+n = 1.0;
+R_gas = 8.314;
+T = input(100, 500);
+V = input(0, 100);
+P = n * R_gas * T / V;
+print(P);

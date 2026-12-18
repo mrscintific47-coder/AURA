@@ -1,0 +1,6 @@
+// EXPECT: divzero
+// R without quantity annotation
+R = input(0, 1000);
+V = input(0, 240);
+I = V / R;
+print(I);

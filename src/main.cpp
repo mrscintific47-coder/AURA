@@ -151,7 +151,8 @@ int main(int argc, char* argv[]) {
     dim.check(prog);
 
     // ── Interval analysis ─────────────────────────────────────
-    aura::CfgBuilder cfg_builder(sm);
+    // Pass symbol table to CfgBuilder for Phase 8 quantity seeding (Mode B).
+    aura::CfgBuilder cfg_builder(sm, &sem.symbol_table());
     aura::CFG cfg = cfg_builder.build(prog);
     aura::IntervalEngine ie(sm, sem.symbol_table());
     ie.analyse(cfg);
@@ -180,7 +181,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (cmd == "cfg") {
-        aura::CfgBuilder builder(sm);
+        aura::CfgBuilder builder(sm, &sem.symbol_table());
         aura::CFG cfg = builder.build(prog);
         std::cout << aura::cfg_to_dot(cfg);
         return 0;

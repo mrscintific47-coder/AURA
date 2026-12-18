@@ -1,0 +1,10 @@
+// EXPECT: safe
+// 4 velocity samples, compute average
+vels = arr[4];
+vels[0] = input(0, 50);
+vels[1] = input(0, 50);
+vels[2] = input(0, 50);
+vels[3] = input(0, 50);
+sum = vels[0] + vels[1] + vels[2] + vels[3];
+avg = sum / 4.0;
+print(avg);

@@ -1,0 +1,6 @@
+// EXPECT: safe
+// Fixed-size array, constant index
+data = arr[10];
+data[0] = 1.0;
+x = data[0];
+print(x);

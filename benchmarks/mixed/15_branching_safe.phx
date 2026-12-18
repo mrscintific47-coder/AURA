@@ -1,0 +1,7 @@
+// EXPECT: safe
+// Branch guards the division
+x = input(0, 100);
+if (x != 0) {
+    y = 10.0 / x;
+    print(y);
+}

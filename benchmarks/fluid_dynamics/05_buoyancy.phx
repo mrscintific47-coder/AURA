@@ -1,0 +1,7 @@
+// EXPECT: safe
+// F_b = rho * g * V
+rho = input(1, 2000);
+g = 9.81;
+V = input(1, 1000);
+Fb = rho * g * V;
+print(Fb);

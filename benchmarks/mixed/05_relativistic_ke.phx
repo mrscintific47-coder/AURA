@@ -1,0 +1,6 @@
+// EXPECT: safe
+// KE = (gamma - 1) * m * c^2  — just compute m * c^2
+m: mass = input(1, 1000) kilogram;
+c: speed_of_light = input(299792458, 299792458);
+Erest = m * c * c;
+print(Erest);
