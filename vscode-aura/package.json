@@ -1,0 +1,55 @@
+{
+  "name": "vscode-aura",
+  "displayName": "AURA — PHYSIX Language Support",
+  "description": "Syntax highlighting and static diagnostics for the PHYSIX language (AURA compiler).",
+  "version": "0.1.0",
+  "publisher": "aura-physix",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages", "Linters"],
+  "activationEvents": [
+    "onLanguage:physix"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "physix",
+        "aliases": ["PHYSIX", "physix"],
+        "extensions": [".phx"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "physix",
+        "scopeName": "source.physix",
+        "path": "./syntaxes/physix.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "AURA",
+      "properties": {
+        "aura.executablePath": {
+          "type": "string",
+          "default": "aura",
+          "description": "Absolute path to the AURA compiler binary. Defaults to 'aura' on PATH."
+        },
+        "aura.enableLinting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run 'aura check --json' on save and report diagnostics."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.0.0"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "PHYSIX",
+  "scopeName": "source.physix",
+  "fileTypes": ["phx"],
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#keyword" },
+    { "include": "#quantity" },
+    { "include": "#builtin-fn" },
+    { "include": "#builtin-unit" },
+    { "include": "#number" },
+    { "include": "#operator" },
+    { "include": "#identifier" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.double-slash.physix",
+      "match": "//.*$"
+    },
+    "keyword": {
+      "name": "keyword.control.physix",
+      "match": "\\b(if|else|while|fn|return|unit|arr|print|input)\\b"
+    },
+    "quantity": {
+      "name": "storage.type.physix",
+      "match": "\\b(mass|resistance|kelvin_temp|speed_of_light|elapsed_time|int|float)\\b"
+    },
+    "builtin-fn": {
+      "name": "support.function.physix",
+      "match": "\\b(sqrt|sin|cos|convert|pi)\\b"
+    },
+    "builtin-unit": {
+      "name": "support.type.physix",
+      "match": "\\b(metre|kilogram|second|ampere|kelvin|mole|candela|kilometre|centimetre|millimetre|gram|milligram|minute|hour|ohm|volt|watt|joule|newton|hertz|pascal|farad|henry|tesla|weber|lux|lumen|becquerel|gray|sievert|katal|radian|steradian)\\b"
+    },
+    "number": {
+      "patterns": [
+        {
+          "name": "constant.numeric.float.physix",
+          "match": "\\b[0-9]+\\.[0-9]*([eE][+-]?[0-9]+)?\\b"
+        },
+        {
+          "name": "constant.numeric.integer.physix",
+          "match": "\\b[0-9]+\\b"
+        }
+      ]
+    },
+    "operator": {
+      "name": "keyword.operator.physix",
+      "match": "[+\\-*/^]|==|!=|<=|>=|<|>|&&|\\|\\||!|="
+    },
+    "identifier": {
+      "name": "variable.other.physix",
+      "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b"
+    }
+  }
+}
