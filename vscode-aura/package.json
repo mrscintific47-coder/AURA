@@ -32,7 +32,7 @@
         "aura.executablePath": {
           "type": "string",
           "default": "aura",
-          "description": "Absolute path to the AURA compiler binary. Defaults to 'aura' on PATH."
+          "description": "Path to the AURA compiler binary. Leave as 'aura' (default) and the extension will auto-detect build/aura inside your workspace, then fall back to PATH."
         },
         "aura.enableLinting": {
           "type": "boolean",

@@ -7,17 +7,44 @@
 //  on every save, and surfaces all diagnostics (errors +
 //  warnings) in VS Code's Problems panel.
 //
-//  Configuration:
-//    aura.executablePath  — path to the aura binary (default: "aura")
-//    aura.enableLinting   — toggle linting on save (default: true)
+//  Binary resolution order (no config needed):
+//    1. aura.executablePath setting (if explicitly set)
+//    2. <workspace>/build/aura   (default build output)
+//    3. "aura" on the system PATH
 // ============================================================
 
 import * as vscode from 'vscode';
 import * as cp from 'child_process';
+import * as fs from 'fs';
 import * as path from 'path';
 
 // ── Diagnostic collection (one per extension lifetime) ───────
 let diagnosticCollection: vscode.DiagnosticCollection;
+
+// ── resolveAuraBinary ─────────────────────────────────────────
+// Returns the best available path to the aura binary.
+// No settings.json required for the common case.
+function resolveAuraBinary(): string {
+    const config = vscode.workspace.getConfiguration('aura');
+    const explicit = config.get<string>('executablePath', '').trim();
+
+    // 1. If the user explicitly set a non-default value, honour it.
+    if (explicit && explicit !== 'aura') {
+        return explicit;
+    }
+
+    // 2. Look for <workspaceFolder>/build/aura  (the standard cmake output).
+    const folders = vscode.workspace.workspaceFolders;
+    if (folders && folders.length > 0) {
+        const candidate = path.join(folders[0].uri.fsPath, 'build', 'aura');
+        if (fs.existsSync(candidate)) {
+            return candidate;
+        }
+    }
+
+    // 3. Fall back to "aura" on PATH.
+    return 'aura';
+}
 
 // ── Activate ─────────────────────────────────────────────────
 export function activate(context: vscode.ExtensionContext): void {
@@ -71,14 +98,14 @@ function lintDocument(doc: vscode.TextDocument): void {
         return;
     }
 
-    const auraPath = config.get<string>('executablePath', 'aura');
+    const auraPath = resolveAuraBinary();
     const filePath = doc.fileName;
 
     // Run: aura check --json <file>
     const cmd = `"${auraPath}" check --json "${filePath}"`;
     cp.exec(cmd, { cwd: path.dirname(filePath) }, (err, stdout, stderr) => {
-        // aura exits 1 when there are errors — that is expected.
-        // stderr is ignored; diagnostics come from stdout JSON.
+        // aura exits 1 (errors) or 2 (warnings) — both are expected.
+        // Diagnostics come from stdout JSON; stderr is ignored.
         const output = stdout.trim();
         if (!output) {
             diagnosticCollection.set(doc.uri, []);
@@ -89,9 +116,11 @@ function lintDocument(doc: vscode.TextDocument): void {
         try {
             items = JSON.parse(output) as AuraDiagnostic[];
         } catch {
-            // Not valid JSON — aura binary may be missing or crashed
-            const msg = `AURA: failed to parse output. Is '${auraPath}' installed? stderr: ${stderr}`;
-            vscode.window.showErrorMessage(msg);
+            // Not valid JSON — aura binary may be missing or crashed.
+            vscode.window.showErrorMessage(
+                `AURA: could not parse output from '${auraPath}'. ` +
+                `Make sure the project is built: cmake --build build`
+            );
             return;
         }
 
