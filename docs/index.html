@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURA & PHYSIX — Documentation</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--surface:#f7f8fa;--border:#e1e4e8;
+  --text:#1f2328;--muted:#57606a;--accent:#0969da;
+  --accent2:#6639ba;--warn:#9a6700;--err:#cf222e;
+  --ok:#1a7f37;--code-bg:#f6f8fa;--sidebar:#1b1f27;
+  --sidebar-text:#cdd9e5;--sidebar-active:#539bf5;
+  --sidebar-hover:#316dca;--tag-bg:#ddf4ff;--tag-c:#0550ae;
+  --warn-bg:#fff8c5;--err-bg:#ffebe9;--ok-bg:#dafbe1;
+}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.65;color:var(--text);background:var(--bg);display:flex;min-height:100vh}
+
+/* ── Sidebar ── */
+#sidebar{
+  position:fixed;top:0;left:0;width:260px;height:100vh;
+  background:var(--sidebar);overflow-y:auto;padding:0 0 40px;
+  z-index:100;flex-shrink:0;
+}
+#sidebar-header{padding:20px 20px 16px;border-bottom:1px solid #2d333b}
+#sidebar-header .logo{font-size:20px;font-weight:700;color:#fff;letter-spacing:-0.3px}
+#sidebar-header .version{font-size:11px;color:#768390;margin-top:3px}
+#sidebar nav{padding:8px 0}
+#sidebar nav a{
+  display:block;padding:6px 20px;font-size:13px;
+  color:var(--sidebar-text);text-decoration:none;
+  border-left:3px solid transparent;transition:all .15s;
+}
+#sidebar nav a:hover{color:#fff;border-left-color:var(--sidebar-hover);background:rgba(255,255,255,.04)}
+#sidebar nav a.active{color:var(--sidebar-active);border-left-color:var(--sidebar-active);background:rgba(83,155,245,.08)}
+#sidebar nav .section-label{
+  font-size:11px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.8px;color:#768390;padding:16px 20px 4px;
+}
+#sidebar nav .sub{padding-left:34px;font-size:12.5px}
+
+/* ── Main content ── */
+#main{margin-left:260px;flex:1;min-width:0}
+#content{max-width:900px;margin:0 auto;padding:48px 48px 80px}
+
+/* ── Top bar ── */
+#topbar{
+  position:sticky;top:0;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--border);padding:10px 48px;
+  display:flex;align-items:center;justify-content:space-between;z-index:50;
+}
+#topbar .breadcrumb{font-size:13px;color:var(--muted)}
+#topbar .badge{background:var(--ok-bg);color:var(--ok);font-size:11px;font-weight:600;padding:3px 8px;border-radius:12px}
+
+/* ── Headings ── */
+h1{font-size:32px;font-weight:700;color:var(--text);margin-bottom:8px;letter-spacing:-.5px}
+h2{font-size:22px;font-weight:700;color:var(--text);margin:52px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+h2:first-child{margin-top:0}
+h3{font-size:17px;font-weight:600;color:var(--text);margin:32px 0 12px}
+h4{font-size:15px;font-weight:600;color:var(--muted);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.4px;font-size:12px}
+.subtitle{font-size:16px;color:var(--muted);margin-bottom:32px}
+
+/* ── Paragraphs & lists ── */
+p{margin:0 0 14px;color:var(--text)}
+ul,ol{margin:0 0 14px 24px}
+li{margin-bottom:5px}
+strong{font-weight:600}
+em{font-style:italic}
+
+/* ── Inline code ── */
+code{
+  font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  font-size:13px;background:var(--code-bg);border:1px solid var(--border);
+  border-radius:4px;padding:1px 5px;color:#0550ae;
+}
+
+/* ── Code blocks ── */
+pre{
+  background:var(--sidebar);border-radius:8px;padding:20px 24px;
+  overflow-x:auto;margin:0 0 20px;border:1px solid #2d333b;
+  position:relative;
+}
+pre code{
+  font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  font-size:13px;background:none;border:none;padding:0;color:#cdd9e5;
+  line-height:1.6;
+}
+/* syntax colouring inside pre */
+pre .kw{color:#f47067}
+pre .fn{color:#dcbdfb}
+pre .str{color:#96d0ff}
+pre .num{color:#6cb6ff}
+pre .cm{color:#768390;font-style:italic}
+pre .var{color:#adbac7}
+pre .op{color:#f69d50}
+pre .ann{color:#8ddb8c}
+pre .unit{color:#e3b341}
+pre .cmd{color:#8ddb8c}
+pre .sh-comment{color:#768390;font-style:italic}
+pre .hl{background:rgba(255,255,100,.08);display:block;margin:0 -24px;padding:0 24px}
+
+/* ── Tables ── */
+table{width:100%;border-collapse:collapse;margin:0 0 20px;font-size:14px}
+thead th{background:var(--surface);text-align:left;padding:9px 14px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:2px solid var(--border)}
+tbody td{padding:9px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface)}
+
+/* ── Callouts ── */
+.callout{border-radius:6px;padding:14px 18px;margin:0 0 20px;border-left:4px solid}
+.callout.info{background:var(--tag-bg);border-color:var(--accent);color:#0550ae}
+.callout.warn{background:var(--warn-bg);border-color:#bf8700;color:var(--warn)}
+.callout.tip{background:var(--ok-bg);border-color:#1a7f37;color:#116329}
+.callout.err{background:var(--err-bg);border-color:var(--err);color:#82071e}
+.callout strong{display:block;margin-bottom:4px}
+.callout code{background:rgba(0,0,0,.07);border-color:rgba(0,0,0,.12)}
+
+/* ── Badge pills ── */
+.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;margin-right:4px}
+.pill-err{background:var(--err-bg);color:var(--err)}
+.pill-warn{background:var(--warn-bg);color:var(--warn)}
+.pill-ok{background:var(--ok-bg);color:var(--ok)}
+.pill-info{background:var(--tag-bg);color:var(--accent)}
+
+/* ── Diagnostic cards ── */
+.diag-card{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.diag-card-header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surface)}
+.diag-code{font-family:monospace;font-weight:700;font-size:14px}
+.diag-code.err{color:var(--err)}
+.diag-code.warn{color:var(--warn)}
+.diag-body{padding:12px 16px;font-size:14px}
+.diag-body p{margin:0 0 6px}
+.diag-body p:last-child{margin:0}
+
+/* ── Pipeline diagram ── */
+.pipeline{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:20px 0}
+.pipeline-step{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border:1px solid var(--border);border-radius:6px;width:100%;margin-bottom:0}
+.pipeline-step:not(:last-child){border-radius:6px 6px 0 0;border-bottom:none;margin-bottom:0}
+.pipeline-step:last-child{border-radius:0 0 6px 6px}
+.pipeline-step:not(:first-child):not(:last-child){border-radius:0;border-bottom:none}
+.p-num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.p-name{font-weight:600;font-size:14px;min-width:160px}
+.p-desc{font-size:13px;color:var(--muted)}
+
+/* ── Feature grid ── */
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 24px}
+.feature-card{border:1px solid var(--border);border-radius:8px;padding:18px 20px;background:var(--surface)}
+.feature-card h4{color:var(--accent2);font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.feature-card p{font-size:13px;color:var(--muted);margin:0}
+
+/* ── Metric bar ── */
+.metric-row{display:flex;gap:16px;margin:16px 0}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;flex:1;text-align:center}
+.metric .val{font-size:28px;font-weight:700;color:var(--accent2)}
+.metric .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* ── Footer ── */
+footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--muted)}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  #sidebar{display:none}
+  #main{margin-left:0}
+  #content{padding:32px 24px 60px}
+  .feature-grid{grid-template-columns:1fr}
+}
+hr{border:none;border-top:1px solid var(--border);margin:36px 0}
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════ -->
+<aside id="sidebar">
+  <div id="sidebar-header">
+    <div class="logo">⚛ AURA</div>
+    <div class="version">PHYSIX Compiler · v1.0 · C++20</div>
+  </div>
+  <nav>
+    <div class="section-label">Getting Started</div>
+    <a href="#overview">Overview</a>
+    <a href="#building">Building AURA</a>
+    <a href="#cli">CLI Reference</a>
+
+    <div class="section-label">The Language</div>
+    <a href="#types" class="sub">Types</a>
+    <a href="#variables" class="sub">Variables &amp; Declarations</a>
+    <a href="#operators" class="sub">Operators</a>
+    <a href="#control-flow" class="sub">Control Flow</a>
+    <a href="#builtins" class="sub">Built-in Functions</a>
+    <a href="#units" class="sub">Unit Declarations</a>
+    <a href="#quantities" class="sub">Quantity Annotations</a>
+    <a href="#functions" class="sub">Functions</a>
+    <a href="#arrays" class="sub">Arrays</a>
+
+    <div class="section-label">Analysis Engine</div>
+    <a href="#dimensions">Dimension Checking</a>
+    <a href="#intervals">Interval Engine</a>
+    <a href="#mode-ab">Mode A vs Mode B</a>
+
+    <div class="section-label">Reference</div>
+    <a href="#diagnostics">Diagnostic Codes</a>
+    <a href="#grammar">Grammar (EBNF)</a>
+    <a href="#examples">Worked Examples</a>
+
+    <div class="section-label">Tooling</div>
+    <a href="#vscode">VS Code Extension</a>
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="#pipeline">Compiler Pipeline</a>
+    <a href="#layout">Project Layout</a>
+    <a href="#limits">Limitations</a>
+  </nav>
+</aside>
+
+<!-- ══ MAIN ═════════════════════════════════════════════════ -->
+<div id="main">
+<div id="topbar">
+  <span class="breadcrumb">AURA &amp; PHYSIX Documentation</span>
+  <span class="badge">322/322 tests passing</span>
+</div>
+<div id="content">
+
+<!-- ── HEADER ── -->
+<h1>AURA &amp; PHYSIX</h1>
+<p class="subtitle">Static analyser and compiler for the PHYSIX physics programming language · Version 1.0</p>
+
+<div class="feature-grid">
+  <div class="feature-card"><h4>Dimension Checking</h4><p>7-element SI vector algebra. <code>metre + second</code> is a compile-time error.</p></div>
+  <div class="feature-card"><h4>Interval Analysis</h4><p>Worklist fixed-point solver detects DIVZERO, NEG-SQRT, OVERFLOW, BOUNDS before runtime.</p></div>
+  <div class="feature-card"><h4>Physics-Aware Precision</h4><p>Annotate <code>resistance</code>, <code>mass</code>, <code>kelvin_temp</code> to eliminate false positives.</p></div>
+  <div class="feature-card"><h4>VS Code Integration</h4><p>Live diagnostics and syntax highlighting via <code>aura check --json</code>.</p></div>
+</div>
+
+<hr>
+
+<!-- ══ 1. OVERVIEW ══════════════════════════════════════════ -->
+<h2 id="overview">1. Overview</h2>
+
+<p><strong>PHYSIX</strong> is a statically-analysed language for physics programs. <strong>AURA</strong> is its compiler and analysis toolchain, written entirely in C++20 with no external runtime dependencies.</p>
+
+<p>When you run <code>aura check file.phx</code>, AURA:</p>
+<ol>
+  <li>Parses the program and builds a typed AST.</li>
+  <li>Checks semantic correctness (undefined variables, duplicate declarations).</li>
+  <li>Verifies dimensional consistency — every expression carries a 7-element SI vector; adding metres to seconds is a hard error.</li>
+  <li>Runs abstract interval analysis over the control-flow graph to detect division by zero, negative square roots, integer overflow, and array out-of-bounds — <em>before the program runs</em>.</li>
+</ol>
+
+<div class="callout tip"><strong>Key design goal</strong> If AURA reports a program as clean, it really is clean for the error classes it covers. Physics quantity annotations (Mode B) eliminate the false positives that plague naïve interval analysers.</div>
+
+<hr>
+
+<!-- ══ 2. BUILDING ══════════════════════════════════════════ -->
+<h2 id="building">2. Building AURA</h2>
+
+<h3>Prerequisites</h3>
+<table>
+  <thead><tr><th>Tool</th><th>Minimum</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>GCC or Clang</td><td>GCC 11 / Clang 14</td><td>C++20 support required</td></tr>
+    <tr><td>CMake</td><td>3.20</td><td></td></tr>
+    <tr><td>Git</td><td>Any</td><td>Used to auto-fetch Catch2 v3.5.4</td></tr>
+    <tr><td>Internet (first build)</td><td>—</td><td>Catch2 is fetched automatically; subsequent builds are offline</td></tr>
+  </tbody>
+</table>
+
+<h3>Build Steps</h3>
+<pre><code><span class="sh-comment"># Clone</span>
+<span class="cmd">git clone https://github.com/mrscintific47-coder/AURA.git</span>
+<span class="cmd">cd AURA</span>
+
+<span class="sh-comment"># Configure (Release recommended)</span>
+<span class="cmd">cmake -B build -DCMAKE_BUILD_TYPE=Release</span>
+
+<span class="sh-comment"># Build compiler + tests + eval_runner</span>
+<span class="cmd">cmake --build build --parallel</span>
+
+<span class="sh-comment"># Run the full test suite</span>
+<span class="cmd">ctest --test-dir build</span>
+<span class="sh-comment"># Expected: 322/322 tests passed</span></code></pre>
+
+<p>The <code>aura</code> binary is at <code>build/aura</code>. To install system-wide:</p>
+<pre><code><span class="cmd">sudo cp build/aura /usr/local/bin/aura</span></code></pre>
+
+<hr>
+
+<!-- ══ 3. CLI ════════════════════════════════════════════════ -->
+<h2 id="cli">3. CLI Reference</h2>
+
+<h3><code>aura check</code></h3>
+<pre><code><span class="kw">aura check</span> [--json] [--mode-a] &lt;file.phx&gt;</code></pre>
+<p>Runs the full pipeline: lex → parse → semantic → dimension check → interval analysis.</p>
+
+<table>
+  <thead><tr><th>Option</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>--json</code></td><td>Emit diagnostics as a JSON array to stdout (for IDE and CI)</td></tr>
+    <tr><td><code>--mode-a</code></td><td>Disable quantity seeding — baseline mode with more false-positive warnings</td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead><tr><th>Exit code</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>0</code></td><td>No errors, no warnings — program is fully clean</td></tr>
+    <tr><td><code>1</code></td><td>One or more hard errors (parse / semantic / dimension)</td></tr>
+    <tr><td><code>2</code></td><td>No hard errors, but interval warnings were emitted</td></tr>
+  </tbody>
+</table>
+
+<h4>Human-readable output</h4>
+<pre><code><span class="sh-comment"># Clean program</span>
+<span class="cmd">$ aura check ohms_law.phx</span>
+ohms_law.phx: OK
+
+<span class="sh-comment"># Program with a warning</span>
+<span class="cmd">$ aura check unsafe.phx</span>
+<span class="err">unsafe.phx:3:9: AURA-W-DIVZERO: possible division by zero; divisor interval [0, 1000]</span>
+unsafe.phx: OK (with warnings)</code></pre>
+
+<h4>JSON output (<code>--json</code>)</h4>
+<pre><code><span class="cmd">$ aura check --json ohms_law.phx</span>
+<span class="num">[</span>
+  <span class="num">{</span>
+    <span class="str">"file"</span><span class="op">:</span> <span class="str">"ohms_law.phx"</span><span class="op">,</span>
+    <span class="str">"line"</span><span class="op">:</span> <span class="num">3</span><span class="op">,</span>
+    <span class="str">"col"</span><span class="op">:</span>  <span class="num">9</span><span class="op">,</span>
+    <span class="str">"code"</span><span class="op">:</span> <span class="str">"AURA-W-DIVZERO"</span><span class="op">,</span>
+    <span class="str">"message"</span><span class="op">:</span> <span class="str">"possible division by zero; divisor interval [0, 1000]"</span>
+  <span class="num">}</span>
+<span class="num">]</span></code></pre>
+
+<p>An empty array <code>[]</code> means the program is completely clean.</p>
+
+<h3><code>aura run</code></h3>
+<pre><code><span class="kw">aura run</span> &lt;file.phx&gt;</code></pre>
+<p>Runs all static checks. If there are zero errors (warnings are allowed), the interpreter executes the program and prints <code>print()</code> output to stdout.</p>
+
+<h3><code>aura cfg</code></h3>
+<pre><code><span class="kw">aura cfg</span> &lt;file.phx&gt; &gt; program.dot
+<span class="cmd">dot -Tpng program.dot -o program.png</span></code></pre>
+<p>Emits the control-flow graph in Graphviz DOT format for visualisation.</p>
+
+<hr>
+
+<!-- ══ 4. LANGUAGE ══════════════════════════════════════════ -->
+<h2 id="language">4. The PHYSIX Language</h2>
+<p>PHYSIX programs are single <code>.phx</code> files. There is no module system or multi-file compilation. All statements are top-level.</p>
+
+<h3 id="types">4.1 Types</h3>
+<table>
+  <thead><tr><th>Type</th><th>Description</th><th>Range</th></tr></thead>
+  <tbody>
+    <tr><td><code>int</code></td><td>32-bit signed integer</td><td><code>[-2 147 483 648, 2 147 483 647]</code></td></tr>
+    <tr><td><code>float</code></td><td>64-bit IEEE-754 double</td><td>Full double range</td></tr>
+  </tbody>
+</table>
+<p>Types are <strong>inferred</strong> from the first assignment. Integer literals → <code>int</code>; float literals, <code>input()</code>, and any expression involving a <code>float</code> → <code>float</code>. A variable's type cannot change.</p>
+
+<h3 id="variables">4.2 Variables and Declarations</h3>
+<p>The first assignment is the <strong>declaration</strong>. Subsequent assignments are re-assignments (dimension must stay the same).</p>
+<pre><code><span class="sh-comment"># Simple declarations</span>
+<span class="var">distance</span> <span class="op">=</span> <span class="num">100</span><span class="op">;</span>          <span class="cm">// int</span>
+<span class="var">velocity</span> <span class="op">=</span> <span class="num">9.81</span><span class="op">;</span>         <span class="cm">// float</span>
+
+<span class="sh-comment"># With unit annotation</span>
+<span class="var">d</span> <span class="op">=</span> <span class="num">100</span> <span class="unit">metre</span><span class="op">;</span>           <span class="cm">// dimension [0,1,0,0,0,0,0]</span>
+<span class="var">t</span> <span class="op">=</span> <span class="num">10.0</span> <span class="unit">second</span><span class="op">;</span>         <span class="cm">// dimension [0,0,1,0,0,0,0]</span>
+
+<span class="sh-comment"># With quantity annotation (enables Mode B)</span>
+<span class="var">R</span><span class="op">:</span> <span class="ann">resistance</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">1</span>, <span class="num">1000</span>) <span class="unit">ohm</span><span class="op">;</span>
+<span class="var">m</span><span class="op">:</span> <span class="ann">mass</span>       <span class="op">=</span> <span class="fn">input</span>(<span class="num">0.1</span>, <span class="num">100</span>) <span class="unit">kilogram</span><span class="op">;</span></code></pre>
+
+<h3 id="operators">4.3 Operators and Precedence</h3>
+<table>
+  <thead><tr><th>Prec</th><th>Operator(s)</th><th>Assoc</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>1 (lowest)</td><td><code>||</code></td><td>left</td><td>Logical OR</td></tr>
+    <tr><td>2</td><td><code>&amp;&amp;</code></td><td>left</td><td>Logical AND</td></tr>
+    <tr><td>3</td><td><code>== !=</code></td><td>left</td><td>Equality</td></tr>
+    <tr><td>4</td><td><code>&lt; &lt;= &gt; &gt;=</code></td><td>left</td><td>Comparison</td></tr>
+    <tr><td>5</td><td><code>+ -</code></td><td>left</td><td>Additive</td></tr>
+    <tr><td>6</td><td><code>* /</code></td><td>left</td><td>Multiplicative; <code>/</code> truncates toward 0 for <code>int</code></td></tr>
+    <tr><td>7</td><td><code>^ **</code></td><td><strong>right</strong></td><td>Integer exponentiation; <code>**</code> is a synonym for <code>^</code></td></tr>
+    <tr><td>8</td><td>unary <code>- !</code></td><td>right</td><td>Prefix</td></tr>
+    <tr><td>9 (highest)</td><td><code>()</code> literals calls</td><td>—</td><td>Primary</td></tr>
+  </tbody>
+</table>
+
+<h3 id="control-flow">4.4 Control Flow</h3>
+<pre><code><span class="kw">if</span> (<span class="var">x</span> <span class="op">&gt;</span> <span class="num">0</span>) {
+    <span class="var">y</span> <span class="op">=</span> <span class="num">10.0</span> <span class="op">/</span> <span class="var">x</span><span class="op">;</span>
+    <span class="fn">print</span>(<span class="var">y</span>)<span class="op">;</span>
+} <span class="kw">else</span> {
+    <span class="fn">print</span>(<span class="num">0</span>)<span class="op">;</span>
+}
+
+<span class="kw">while</span> (<span class="var">i</span> <span class="op">&lt;</span> <span class="num">10</span>) {
+    <span class="var">i</span> <span class="op">=</span> <span class="var">i</span> <span class="op">+</span> <span class="num">1</span><span class="op">;</span>
+}</code></pre>
+
+<h3 id="builtins">4.5 Built-in Functions</h3>
+<table>
+  <thead><tr><th>Call</th><th>Description</th><th>Dimension rule</th></tr></thead>
+  <tbody>
+    <tr><td><code>print(expr)</code></td><td>Print value to stdout</td><td>No restriction</td></tr>
+    <tr><td><code>input(min, max)</code></td><td>Read bounded runtime input</td><td>Seeds interval <code>[min, max]</code></td></tr>
+    <tr><td><code>sqrt(expr)</code></td><td>Square root</td><td>All SI exponents must be even; result halves them</td></tr>
+    <tr><td><code>sin(expr)</code></td><td>Sine</td><td>Argument must be dimensionless; result is dimensionless</td></tr>
+    <tr><td><code>cos(expr)</code></td><td>Cosine</td><td>Argument must be dimensionless; result is dimensionless</td></tr>
+    <tr><td><code>pi</code></td><td>π ≈ 3.14159…</td><td>Dimensionless constant</td></tr>
+    <tr><td><code>convert(expr, unit)</code></td><td>Explicit unit scale conversion</td><td>Preserves dimension</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warn"><strong>input() constraint</strong> Both <code>min</code> and <code>max</code> must be non-negative numeric literals — not expressions. Negative bounds are not currently supported.</div>
+
+<h3 id="units">4.6 Unit Declarations</h3>
+<pre><code><span class="kw">unit</span> <span class="unit">kilometre</span>  <span class="op">=</span> <span class="num">1000</span>  <span class="unit">metre</span><span class="op">;</span>
+<span class="kw">unit</span> <span class="unit">centimetre</span> <span class="op">=</span> <span class="num">0.01</span>  <span class="unit">metre</span><span class="op">;</span>
+<span class="kw">unit</span> <span class="unit">minute</span>     <span class="op">=</span> <span class="num">60</span>    <span class="unit">second</span><span class="op">;</span>
+<span class="kw">unit</span> <span class="unit">hour</span>       <span class="op">=</span> <span class="num">3600</span>  <span class="unit">second</span><span class="op">;</span></code></pre>
+<p>Scale must be a positive numeric literal. Base must be a built-in SI unit or a previously declared unit. Units must be declared before use.</p>
+
+<h3 id="quantities">4.7 Quantity Annotations</h3>
+<table>
+  <thead><tr><th>Annotation</th><th>SI Dimension</th><th>Semantic constraint</th></tr></thead>
+  <tbody>
+    <tr><td><code>mass</code></td><td>M</td><td>Strictly positive: (0, +∞)</td></tr>
+    <tr><td><code>resistance</code></td><td>M L² T⁻³ I⁻²</td><td>Strictly positive: (0, +∞)</td></tr>
+    <tr><td><code>kelvin_temp</code></td><td>Θ</td><td>Strictly positive: (0, +∞)</td></tr>
+    <tr><td><code>speed_of_light</code></td><td>L T⁻¹</td><td>Fixed constant: 299 792 458 m/s</td></tr>
+    <tr><td><code>elapsed_time</code></td><td>T</td><td>Non-negative: [0, +∞)</td></tr>
+  </tbody>
+</table>
+
+<h3 id="functions">4.8 Functions</h3>
+<pre><code><span class="kw">fn</span> <span class="fn">kinetic_energy</span>(<span class="var">m</span>, <span class="var">v</span>) {
+    <span class="var">ke</span> <span class="op">=</span> <span class="num">0.5</span> <span class="op">*</span> <span class="var">m</span> <span class="op">*</span> <span class="var">v</span> <span class="op">*</span> <span class="var">v</span><span class="op">;</span>
+    <span class="kw">return</span> <span class="var">ke</span><span class="op">;</span>
+}
+
+<span class="var">E</span> <span class="op">=</span> <span class="fn">kinetic_energy</span>(<span class="num">10.0</span>, <span class="num">5.0</span>)<span class="op">;</span>
+<span class="fn">print</span>(<span class="var">E</span>)<span class="op">;</span></code></pre>
+<ul>
+  <li>Must be declared <strong>before</strong> use.</li>
+  <li>Parameters are untyped identifiers.</li>
+  <li>Functions are <strong>inlined</strong> by the CFG builder (no recursion in v1).</li>
+</ul>
+
+<h3 id="arrays">4.9 Arrays</h3>
+<pre><code><span class="var">data</span> <span class="op">=</span> <span class="kw">arr</span>[<span class="num">10</span>]<span class="op">;</span>          <span class="cm">// allocate 10 floats, all 0.0</span>
+<span class="var">data</span>[<span class="num">0</span>] <span class="op">=</span> <span class="num">9.81</span><span class="op">;</span>           <span class="cm">// write element</span>
+<span class="var">x</span> <span class="op">=</span> <span class="var">data</span>[<span class="num">0</span>]<span class="op">;</span>              <span class="cm">// read element</span></code></pre>
+<p>Size must be a positive integer literal. Index can be any expression — AURA checks it at analysis time for out-of-bounds access.</p>
+
+<hr>
+
+<!-- ══ 5. DIMENSIONS ════════════════════════════════════════ -->
+<h2 id="dimensions">5. Dimension Checking</h2>
+
+<p>Every expression carries a 7-element integer <strong>dimension vector</strong> <code>[M, L, T, I, Θ, N, J]</code>:</p>
+
+<table>
+  <thead><tr><th>Index</th><th>Quantity</th><th>Symbol</th><th>Base unit</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>Mass</td><td>M</td><td>kilogram</td></tr>
+    <tr><td>1</td><td>Length</td><td>L</td><td>metre</td></tr>
+    <tr><td>2</td><td>Time</td><td>T</td><td>second</td></tr>
+    <tr><td>3</td><td>Electric current</td><td>I</td><td>ampere</td></tr>
+    <tr><td>4</td><td>Temperature</td><td>Θ</td><td>kelvin</td></tr>
+    <tr><td>5</td><td>Amount of substance</td><td>N</td><td>mole</td></tr>
+    <tr><td>6</td><td>Luminous intensity</td><td>J</td><td>candela</td></tr>
+  </tbody>
+</table>
+
+<h3>Dimensional Algebra</h3>
+<table>
+  <thead><tr><th>Operation</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td><code>a + b</code>, <code>a - b</code></td><td>Vectors must be <strong>identical</strong>; result preserves the vector</td></tr>
+    <tr><td><code>a * b</code></td><td>Result = element-wise <strong>sum</strong> of vectors</td></tr>
+    <tr><td><code>a / b</code></td><td>Result = element-wise <strong>difference</strong> (a − b)</td></tr>
+    <tr><td><code>a ^ n</code></td><td>Result = each element of a multiplied by n</td></tr>
+    <tr><td><code>sqrt(a)</code></td><td>All exponents must be even; result divides each by 2</td></tr>
+    <tr><td><code>sin</code> / <code>cos</code></td><td>Argument must be dimensionless; result is dimensionless</td></tr>
+    <tr><td>Comparisons</td><td>Operands must have <strong>identical</strong> vectors</td></tr>
+  </tbody>
+</table>
+
+<h3>Built-in Units</h3>
+<table>
+  <thead><tr><th>Unit</th><th>Dimension</th><th>SI factor</th></tr></thead>
+  <tbody>
+    <tr><td><code>metre</code></td><td>L</td><td>1</td></tr>
+    <tr><td><code>kilogram</code></td><td>M</td><td>1</td></tr>
+    <tr><td><code>second</code></td><td>T</td><td>1</td></tr>
+    <tr><td><code>ampere</code></td><td>I</td><td>1</td></tr>
+    <tr><td><code>kelvin</code></td><td>Θ</td><td>1</td></tr>
+    <tr><td><code>gram</code></td><td>M</td><td>0.001</td></tr>
+    <tr><td><code>ohm</code></td><td>M L² T⁻³ I⁻²</td><td>1</td></tr>
+    <tr><td><code>volt</code></td><td>M L² T⁻³ I⁻¹</td><td>1</td></tr>
+    <tr><td><code>watt</code></td><td>M L² T⁻³</td><td>1</td></tr>
+    <tr><td><code>joule</code></td><td>M L² T⁻²</td><td>1</td></tr>
+    <tr><td><code>newton</code></td><td>M L T⁻²</td><td>1</td></tr>
+    <tr><td><code>hertz</code></td><td>T⁻¹</td><td>1</td></tr>
+    <tr><td><code>pascal</code></td><td>M L⁻¹ T⁻²</td><td>1</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ══ 6. INTERVAL ENGINE ═══════════════════════════════════ -->
+<h2 id="intervals">6. Static Analysis — Interval Engine</h2>
+
+<p>AURA implements <strong>abstract interpretation</strong> over an interval domain. For every variable at every program point, it maintains an interval <code>[lo, hi]</code> that over-approximates all concrete values.</p>
+
+<h3>Abstract Domains</h3>
+<table>
+  <thead><tr><th>Domain</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><span class="pill pill-err">⊥ Bottom</span></td><td>Unreachable — variable has never been assigned</td></tr>
+    <tr><td><span class="pill pill-info">[lo, hi]</span></td><td>Variable lies within this closed interval</td></tr>
+    <tr><td><span class="pill pill-warn">⊤ Top</span></td><td>Unconstrained: <code>[-∞, +∞]</code></td></tr>
+  </tbody>
+</table>
+
+<p>Each interval also carries an <code>excludes_zero</code> flag. When set, the interval is known to never equal zero — this suppresses false DIVZERO warnings on guarded code.</p>
+
+<h3>Transfer Functions</h3>
+<table>
+  <thead><tr><th>Operation</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td><code>[a,b] + [c,d]</code></td><td><code>[a+c, b+d]</code></td></tr>
+    <tr><td><code>[a,b] - [c,d]</code></td><td><code>[a-d, b-c]</code></td></tr>
+    <tr><td><code>[a,b] * [c,d]</code></td><td><code>[min(ac,ad,bc,bd), max(ac,ad,bc,bd)]</code></td></tr>
+    <tr><td><code>[a,b] / [c,d]</code></td><td>Check <code>0 ∈ [c,d] &amp;&amp; !excludes_zero</code> → <code>AURA-W-DIVZERO</code>; else endpoint quotient</td></tr>
+    <tr><td><code>sqrt([a,b])</code></td><td>Check <code>a &lt; 0</code> → <code>AURA-W-NEG-SQRT</code>; else <code>[√a, √b]</code></td></tr>
+    <tr><td>int <code>* + -</code></td><td>Check result against <code>[-2³¹, 2³¹−1]</code> → <code>AURA-W-OVERFLOW</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Branch Refinement</h3>
+<p>AURA refines abstract values along conditional branches (simple <code>var op constant</code> comparisons):</p>
+<table>
+  <thead><tr><th>Condition (true branch)</th><th>Refinement applied</th></tr></thead>
+  <tbody>
+    <tr><td><code>x &gt; k</code></td><td><code>x</code> → <code>(k, hi]</code></td></tr>
+    <tr><td><code>x &gt;= k</code></td><td><code>x</code> → <code>[k, hi]</code></td></tr>
+    <tr><td><code>x &lt; k</code></td><td><code>x</code> → <code>[lo, k)</code></td></tr>
+    <tr><td><code>x &lt;= k</code></td><td><code>x</code> → <code>[lo, k]</code></td></tr>
+    <tr><td><code>x != 0</code></td><td><code>excludes_zero = true</code></td></tr>
+    <tr><td><code>x == 0</code></td><td><code>x</code> → <code>[0, 0]</code></td></tr>
+  </tbody>
+</table>
+
+<h3 id="mode-ab">Mode A vs Mode B</h3>
+<table>
+  <thead><tr><th></th><th>Mode B (default)</th><th>Mode A (<code>--mode-a</code>)</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Quantity seeding</strong></td><td>ON — <code>resistance</code>, <code>mass</code>, <code>kelvin_temp</code> seed <code>excludes_zero</code></td><td>OFF — pure interval arithmetic</td></tr>
+    <tr><td><strong>False positives</strong></td><td>Minimal — physics semantics are leveraged</td><td>Higher — naïve interval analysis</td></tr>
+    <tr><td><strong>Use case</strong></td><td>Default for all production use</td><td>Research baseline / comparative analysis</td></tr>
+  </tbody>
+</table>
+
+<pre><code><span class="sh-comment"># Mode B (default): resistance annotated — no warning</span>
+<span class="cmd">$ aura check ohms.phx</span>
+ohms.phx: OK
+
+<span class="sh-comment"># Mode A: false positive fires</span>
+<span class="cmd">$ aura check --mode-a ohms.phx</span>
+<span class="err">ohms.phx:3:9: AURA-W-DIVZERO: possible division by zero; divisor interval [0, 1000]</span></code></pre>
+
+<hr>
+
+<!-- ══ 7. DIAGNOSTICS ════════════════════════════════════════ -->
+<h2 id="diagnostics">7. Diagnostic Codes Reference</h2>
+
+<div class="diag-card">
+  <div class="diag-card-header"><span class="pill pill-err">ERROR</span><span class="diag-code err">AURA-E-PARSE</span></div>
+  <div class="diag-body"><p><strong>Phase:</strong> Parser</p><p>Syntax error — unexpected token, missing semicolon, malformed expression, etc.</p></div>
+</div>
+<div class="diag-card">
+  <div class="diag-card-header"><span class="pill pill-err">ERROR</span><span class="diag-code err">AURA-E-SEMANTIC</span></div>
+  <div class="diag-body"><p><strong>Phase:</strong> Semantic Pass</p><p>Undefined variable, duplicate declaration, type error, recursive function call.</p></div>
+</div>
+<div class="diag-card">
+  <div class="diag-card-header"><span class="pill pill-err">ERROR</span><span class="diag-code err">AURA-E-DIM-MISMATCH</span></div>
+  <div class="diag-body"><p><strong>Phase:</strong> Dimension Checker</p><p>Incompatible SI dimension vectors on <code>+</code>, <code>-</code>, or comparison. Example: <code>d + t</code> where <code>d</code> is metres and <code>t</code> is seconds.</p></div>
+</div>
+<div class="diag-card">
+  <div class="diag-card-header"><span class="pill pill-warn">WARNING</span><span class="diag-code warn">AURA-W-DIVZERO</span></div>
+  <div class="diag-body"><p><strong>Phase:</strong> Interval Engine</p><p>The divisor's abstract interval contains zero (and <code>excludes_zero</code> is not set). Division by zero is <em>possible</em> at runtime.</p><p><strong>Fix:</strong> Guard with <code>if (x != 0)</code>, use <code>input(1, N)</code> (lower bound &gt; 0), or annotate the divisor's quantity.</p></div>
+</div>
+<div class="diag-card">
+  <div class="diag-card-header"><span class="pill pill-warn">WARNING</span><span class="diag-code warn">AURA-W-NEG-SQRT</span></div>
+  <div class="diag-body"><p><strong>Phase:</strong> Interval Engine</p><p>The <code>sqrt()</code> argument's abstract interval has a negative lower bound. Calling <code>sqrt</code> on a negative value is <em>possible</em> at runtime.</p></div>
+</div>
+<div class="diag-card">
+  <div class="diag-card-header"><span class="pill pill-warn">WARNING</span><span class="diag-code warn">AURA-W-OVERFLOW</span></div>
+  <div class="diag-body"><p><strong>Phase:</strong> Interval Engine</p><p>An integer (<code>int</code>-typed) arithmetic operation (<code>*</code>, <code>+</code>, <code>-</code>) produces a result interval that exceeds <code>[-2³¹, 2³¹−1]</code>.</p></div>
+</div>
+<div class="diag-card">
+  <div class="diag-card-header"><span class="pill pill-warn">WARNING</span><span class="diag-code warn">AURA-W-BOUNDS</span></div>
+  <div class="diag-body"><p><strong>Phase:</strong> Interval Engine</p><p>An array index interval extends below <code>0</code> or at/above the array's declared length. Out-of-bounds access is <em>possible</em> at runtime.</p></div>
+</div>
+
+<div class="callout info"><strong>Location format</strong> All diagnostics report <code>file:line:col</code> with 1-based line and column numbers, pointing to the exact operator or call in the source file.</div>
+
+<hr>
+
+<!-- ══ 8. GRAMMAR ════════════════════════════════════════════ -->
+<h2 id="grammar">8. PHYSIX Grammar (EBNF)</h2>
+<pre><code>program       ::= { statement } EOF
+
+statement     ::= unit_decl | fn_decl | var_decl | assignment
+                | array_assign | if_stmt | while_stmt
+                | print_stmt | return_stmt | expr_stmt
+
+unit_decl     ::= "unit" IDENT "=" number IDENT ";"
+
+var_decl      ::= IDENT ":" quantity_name "=" rhs_expr ";"
+                | IDENT "=" rhs_expr ";"
+
+rhs_expr      ::= expression [ IDENT ]   <span class="cm">(* optional unit annotation *)</span>
+
+if_stmt       ::= "if" "(" expression ")" block [ "else" block ]
+while_stmt    ::= "while" "(" expression ")" block
+print_stmt    ::= "print" "(" expression ")" ";"
+fn_decl       ::= "fn" IDENT "(" [ IDENT { "," IDENT } ] ")" block
+return_stmt   ::= "return" [ expression ] ";"
+array_decl    ::= IDENT "=" "arr" "[" INT_LITERAL "]" ";"
+array_assign  ::= IDENT "[" expression "]" "=" rhs_expr ";"
+
+expression    ::= logical_or
+logical_or    ::= logical_and { "||" logical_and }
+logical_and   ::= equality    { "&amp;&amp;" equality    }
+equality      ::= relational  { ("==" | "!=") relational }
+relational    ::= additive    { ("&lt;" | "&lt;=" | "&gt;" | "&gt;=") additive }
+additive      ::= multiplicative { ("+" | "-") multiplicative }
+multiplicative::= exponent    { ("*" | "/") exponent }
+exponent      ::= unary [ ("^" | "**") unary ]
+unary         ::= ("-" | "!") unary | primary
+
+primary       ::= INT_LITERAL | FLOAT_LITERAL | "pi"
+                | IDENT "(" [ expression { "," expression } ] ")"
+                | IDENT "[" expression "]"
+                | IDENT
+                | ("sqrt"|"sin"|"cos") "(" expression ")"
+                | "convert" "(" expression "," IDENT ")"
+                | "input" "(" number "," number ")"
+                | "(" expression ")"
+
+quantity_name ::= "mass" | "resistance" | "kelvin_temp"
+                | "speed_of_light" | "elapsed_time"</code></pre>
+
+<hr>
+
+<!-- ══ 9. EXAMPLES ══════════════════════════════════════════ -->
+<h2 id="examples">9. Worked Examples</h2>
+
+<h3>Example 1 — Ohm's Law (Mode B eliminates false positive)</h3>
+<pre><code><span class="cm">// ohms_law.phx</span>
+<span class="var">R</span><span class="op">:</span> <span class="ann">resistance</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">1000</span>) <span class="unit">ohm</span><span class="op">;</span>
+<span class="var">V</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">240</span>)<span class="op">;</span>
+<span class="var">I</span> <span class="op">=</span> <span class="var">V</span> <span class="op">/</span> <span class="var">R</span><span class="op">;</span>    <span class="cm">// R annotated as resistance → excludes zero → no DIVZERO</span>
+<span class="fn">print</span>(<span class="var">I</span>)<span class="op">;</span></code></pre>
+<pre><code><span class="cmd">$ aura check ohms_law.phx</span>
+ohms_law.phx: OK
+
+<span class="cmd">$ aura check --mode-a ohms_law.phx</span>
+<span class="err">ohms_law.phx:3:9: AURA-W-DIVZERO: possible division by zero; divisor interval [0, 1000]</span></code></pre>
+
+<h3>Example 2 — Guard with <code>!=</code> suppresses warning</h3>
+<pre><code><span class="var">t</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">100</span>) <span class="unit">second</span><span class="op">;</span>
+<span class="var">h</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">10</span>, <span class="num">1000</span>) <span class="unit">metre</span><span class="op">;</span>
+<span class="kw">if</span> (<span class="var">t</span> <span class="op">!=</span> <span class="num">0</span>) {
+    <span class="var">v</span> <span class="op">=</span> <span class="var">h</span> <span class="op">/</span> <span class="var">t</span><span class="op">;</span>  <span class="cm">// t.excludes_zero = true on true branch → safe</span>
+    <span class="fn">print</span>(<span class="var">v</span>)<span class="op">;</span>
+}</code></pre>
+<pre><code><span class="cmd">$ aura check free_fall.phx</span>
+free_fall.phx: OK</code></pre>
+
+<h3>Example 3 — Unsafe sqrt detected</h3>
+<pre><code><span class="var">h</span>   <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">5</span>)<span class="op">;</span>
+<span class="var">arg</span> <span class="op">=</span> <span class="var">h</span> <span class="op">-</span> <span class="num">10.0</span><span class="op">;</span>  <span class="cm">// arg ∈ [-10, -5]</span>
+<span class="var">v</span>   <span class="op">=</span> <span class="fn">sqrt</span>(<span class="var">arg</span>)<span class="op">;</span>  <span class="cm">// AURA-W-NEG-SQRT fires</span>
+<span class="fn">print</span>(<span class="var">v</span>)<span class="op">;</span></code></pre>
+<pre><code><span class="err">unsafe_sqrt.phx:3:5: AURA-W-NEG-SQRT: possible sqrt() of negative value; argument interval [-10, -5]</span></code></pre>
+
+<h3>Example 4 — Integer overflow</h3>
+<pre><code><span class="var">a</span> <span class="op">=</span> <span class="num">100000</span><span class="op">;</span>
+<span class="var">b</span> <span class="op">=</span> <span class="num">200000</span><span class="op">;</span>
+<span class="var">c</span> <span class="op">=</span> <span class="var">a</span> <span class="op">*</span> <span class="var">b</span><span class="op">;</span>   <span class="cm">// [1e10, 4e10] exceeds INT_MAX (2 147 483 647)</span>
+<span class="fn">print</span>(<span class="var">c</span>)<span class="op">;</span></code></pre>
+<pre><code><span class="err">overflow.phx:3:7: AURA-W-OVERFLOW: possible int overflow; interval [1e+10, 4e+10]</span></code></pre>
+
+<h3>Example 5 — Function + array</h3>
+<pre><code><span class="kw">fn</span> <span class="fn">kinetic_energy</span>(<span class="var">m</span>, <span class="var">v</span>) {
+    <span class="var">ke</span> <span class="op">=</span> <span class="num">0.5</span> <span class="op">*</span> <span class="var">m</span> <span class="op">*</span> <span class="var">v</span> <span class="op">*</span> <span class="var">v</span><span class="op">;</span>
+    <span class="kw">return</span> <span class="var">ke</span><span class="op">;</span>
+}
+<span class="var">readings</span> <span class="op">=</span> <span class="kw">arr</span>[<span class="num">5</span>]<span class="op">;</span>
+<span class="var">i</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">4</span>)<span class="op">;</span>          <span class="cm">// index ∈ [0,4] — within [0,4] for arr[5] → safe</span>
+<span class="var">readings</span>[<span class="var">i</span>] <span class="op">=</span> <span class="fn">input</span>(<span class="num">1</span>, <span class="num">100</span>)<span class="op">;</span>
+<span class="var">m</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">1</span>, <span class="num">10</span>) <span class="unit">kilogram</span><span class="op">;</span>
+<span class="var">v</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">50</span>) <span class="unit">metre</span><span class="op">;</span>
+<span class="var">E</span> <span class="op">=</span> <span class="fn">kinetic_energy</span>(<span class="var">m</span>, <span class="var">v</span>)<span class="op">;</span>
+<span class="fn">print</span>(<span class="var">E</span>)<span class="op">;</span></code></pre>
+<pre><code><span class="cmd">$ aura check physics_fn.phx</span>
+physics_fn.phx: OK</code></pre>
+
+<h3>Example 6 — JSON for CI</h3>
+<pre><code><span class="sh-comment"># Check in CI: fail if any diagnostics are present</span>
+<span class="cmd">aura check --json program.phx | jq 'length == 0'</span>
+<span class="sh-comment"># Returns true if clean, false if there are warnings or errors</span></code></pre>
+
+<hr>
+
+<!-- ══ 10. VSCODE ════════════════════════════════════════════ -->
+<h2 id="vscode">10. VS Code Extension</h2>
+
+<p>The <code>vscode-aura/</code> directory is a full VS Code extension providing:</p>
+<ul>
+  <li><strong>Syntax highlighting</strong> for <code>.phx</code> files — keywords, quantities, units, numbers, operators, comments.</li>
+  <li><strong>Live diagnostics</strong> — errors and warnings appear as underlines in the editor and in the Problems panel on every save.</li>
+</ul>
+
+<h3>Installation (development mode)</h3>
+<pre><code><span class="cmd">cd vscode-aura</span>
+<span class="cmd">npm install</span>
+<span class="cmd">npm run compile</span>
+<span class="sh-comment"># Press F5 in VS Code to launch Extension Development Host</span></code></pre>
+
+<h3>Settings</h3>
+<table>
+  <thead><tr><th>Setting</th><th>Default</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>aura.executablePath</code></td><td><code>"aura"</code></td><td>Full path to the AURA binary if not on <code>PATH</code></td></tr>
+    <tr><td><code>aura.enableLinting</code></td><td><code>true</code></td><td>Run <code>aura check --json</code> on save</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ══ 11. BENCHMARKS ═══════════════════════════════════════ -->
+<h2 id="benchmarks">11. Benchmark Suite &amp; Evaluation</h2>
+
+<div class="metric-row">
+  <div class="metric"><div class="val">97</div><div class="lbl">Benchmark programs</div></div>
+  <div class="metric"><div class="val">1.0</div><div class="lbl">Precision (Mode B)</div></div>
+  <div class="metric"><div class="val">1.0</div><div class="lbl">Recall (Mode B)</div></div>
+  <div class="metric"><div class="val">1.0</div><div class="lbl">F1 Score</div></div>
+</div>
+
+<table>
+  <thead><tr><th>Domain</th><th>Programs</th><th>Unsafe</th></tr></thead>
+  <tbody>
+    <tr><td>Mechanics</td><td>15</td><td>4</td></tr>
+    <tr><td>Electromagnetism</td><td>12</td><td>3</td></tr>
+    <tr><td>Thermodynamics</td><td>10</td><td>3</td></tr>
+    <tr><td>Waves</td><td>10</td><td>3</td></tr>
+    <tr><td>Optics</td><td>6</td><td>1</td></tr>
+    <tr><td>Fluid dynamics</td><td>6</td><td>1</td></tr>
+    <tr><td>Nuclear</td><td>5</td><td>2</td></tr>
+    <tr><td>Arrays</td><td>8</td><td>2</td></tr>
+    <tr><td>Functions</td><td>5</td><td>0</td></tr>
+    <tr><td>Mixed</td><td>20</td><td>7</td></tr>
+  </tbody>
+</table>
+
+<pre><code><span class="sh-comment"># Run the full evaluation</span>
+<span class="cmd">./build/eval_runner benchmarks ./build/aura</span></code></pre>
+
+<hr>
+
+<!-- ══ 12. PIPELINE ════════════════════════════════════════= -->
+<h2 id="pipeline">12. Compiler Pipeline Internals</h2>
+
+<div class="pipeline">
+  <div class="pipeline-step"><div class="p-num">1</div><div class="p-name">SourceManager</div><div class="p-desc">Load <code>.phx</code> file; map byte offsets to line:col spans</div></div>
+  <div class="pipeline-step"><div class="p-num">2</div><div class="p-name">Lexer</div><div class="p-desc">Produce token stream — <code>TokenKind</code> + <code>SourceLocation</code> for every token</div></div>
+  <div class="pipeline-step"><div class="p-num">3</div><div class="p-name">Parser</div><div class="p-desc">Recursive-descent + Pratt; builds a fully-typed, location-annotated AST</div></div>
+  <div class="pipeline-step"><div class="p-num">4</div><div class="p-name">SemanticPass</div><div class="p-desc">Symbol table, scopes, type inference, duplicate/undefined checks</div></div>
+  <div class="pipeline-step"><div class="p-num">5</div><div class="p-name">DimChecker</div><div class="p-desc">7-int SI vectors, unit scales, dimensional algebra, quantity constraints</div></div>
+  <div class="pipeline-step"><div class="p-num">6</div><div class="p-name">CfgBuilder</div><div class="p-desc">Lower AST to basic-block CFG with 3-address IR instructions + source locations</div></div>
+  <div class="pipeline-step"><div class="p-num">7</div><div class="p-name">IntervalEngine</div><div class="p-desc">Worklist fixed-point solver, branch refinement, widening, safety checks</div></div>
+  <div class="pipeline-step"><div class="p-num">8</div><div class="p-name">Diagnostics</div><div class="p-desc">CLI human-readable or <code>--json</code> output with exact line:col</div></div>
+  <div class="pipeline-step"><div class="p-num">9</div><div class="p-name">Interpreter</div><div class="p-desc">Tree-walking execution (<code>aura run</code> only, after zero errors)</div></div>
+</div>
+
+<hr>
+
+<!-- ══ 13. LAYOUT ════════════════════════════════════════════ -->
+<h2 id="layout">13. Project Layout</h2>
+<pre><code>AURA/
+├── src/              C++ source files (15 translation units)
+├── include/          Public headers (one per module)
+├── tests/            Catch2 test suites — 322 tests across 9 files
+├── benchmarks/       97 annotated .phx programs across 10 physics domains
+├── tools/            eval_runner — batch evaluation with precision/recall
+├── vscode-aura/      VS Code extension (TypeScript)
+└── docs/             spec.md · grammar.ebnf · manual.md · index.html</code></pre>
+
+<hr>
+
+<!-- ══ 14. LIMITS ════════════════════════════════════════════ -->
+<h2 id="limits">14. Limitations (v1)</h2>
+<table>
+  <thead><tr><th>Item</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Multi-file programs (<code>import</code> / <code>include</code>)</td><td>Not supported</td></tr>
+    <tr><td>LLVM backend / native code generation</td><td>Not in scope</td></tr>
+    <tr><td>Recursive functions</td><td>Detected and rejected (semantic error)</td></tr>
+    <tr><td>Negative literal bounds in <code>input()</code></td><td>Parse error — use arithmetic to compute negative values</td></tr>
+    <tr><td><code>true</code> / <code>false</code> boolean literals</td><td>Reserved for future use</td></tr>
+    <tr><td>IEEE-754 float overflow / NaN</td><td>Not checked (only <code>int</code> overflow is tracked)</td></tr>
+    <tr><td>Pointer, reference, or string types</td><td>Not in the language</td></tr>
+    <tr><td>SSA form or phi-nodes</td><td>Not in scope</td></tr>
+  </tbody>
+</table>
+
+<footer>
+  <p>AURA &amp; PHYSIX · C++20 · CMake · Catch2 · No external runtime dependencies</p>
+  <p style="margin-top:4px">Made with IBM Bob</p>
+</footer>
+
+</div><!-- #content -->
+</div><!-- #main -->
+
+<script>
+// Highlight active sidebar link on scroll
+const sections = document.querySelectorAll('h2[id], h3[id]');
+const links = document.querySelectorAll('#sidebar nav a');
+function onScroll() {
+  let current = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 80) current = s.id; });
+  links.forEach(a => {
+    a.classList.remove('active');
+    if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+  });
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+</script>
+</body>
+</html>
