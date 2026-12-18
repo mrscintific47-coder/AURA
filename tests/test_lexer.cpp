@@ -135,10 +135,11 @@ TEST_CASE("Lexer: float with capital E exponent", "[lexer][literals]") {
 }
 
 TEST_CASE("Lexer: integer not followed by dot digit stays int", "[lexer][literals]") {
-    // "12." — the dot is not followed by a digit, so '12' is int and '.' would be error
+    // "12 ." — integer followed by a space and then a dot accessor token
+    // Since '.' is now a valid Dot token (struct field access), expect Dot not Error.
     auto toks = lex("12 .");
     REQUIRE(toks[0].kind == TokenKind::IntLiteral);
-    REQUIRE(toks[1].kind == TokenKind::Error);
+    REQUIRE(toks[1].kind == TokenKind::Dot);
 }
 
 // ── 3. Keywords ─────────────────────────────────────────────
@@ -164,6 +165,7 @@ TEST_CASE("Lexer: all keywords recognised", "[lexer][keywords]") {
         {"elapsed_time",   K::KwElapsedTime},
         {"true",           K::KwTrue},
         {"false",          K::KwFalse},
+        {"struct",         K::KwStruct},
     };
 
     for (auto& [text, expected_kind] : cases) {

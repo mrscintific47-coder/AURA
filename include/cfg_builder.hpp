@@ -48,6 +48,8 @@ private:
     void lower_return(const ReturnNode& node);
     void lower_array_decl(const ArrayDeclNode& node);
     void lower_array_assign(const ArrayAssignNode& node);
+    // Structs
+    void lower_struct_assign(const StructAssignNode& node);
 
     // ── Expression lowering → returns Operand ────────
     Operand lower_expr(const Expr& e);

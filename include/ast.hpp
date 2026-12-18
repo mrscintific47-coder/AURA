@@ -38,9 +38,13 @@ struct FnDeclNode;
 struct ReturnNode;
 struct ArrayDeclNode;
 struct ArrayAssignNode;
+// Structs (gap-close)
+struct StructDeclNode;
+struct StructAssignNode;
 
 struct IntLitExpr;
 struct FloatLitExpr;
+struct BoolLitExpr;
 struct PiExpr;
 struct IdentExpr;
 struct BinaryExpr;
@@ -51,6 +55,9 @@ struct InputExpr;
 // Phase 7
 struct UserCallExpr;
 struct ArrayIndexExpr;
+// Structs (gap-close)
+struct StructInstanceExpr;
+struct FieldAccessExpr;
 
 // ── Expr variant ────────────────────────────────────────────
 // An Expr is heap-allocated and type-erased so that any
@@ -59,6 +66,7 @@ struct ArrayIndexExpr;
 using Expr = std::variant<
     std::unique_ptr<IntLitExpr>,
     std::unique_ptr<FloatLitExpr>,
+    std::unique_ptr<BoolLitExpr>,
     std::unique_ptr<PiExpr>,
     std::unique_ptr<IdentExpr>,
     std::unique_ptr<BinaryExpr>,
@@ -68,7 +76,10 @@ using Expr = std::variant<
     std::unique_ptr<InputExpr>,
     // Phase 7
     std::unique_ptr<UserCallExpr>,
-    std::unique_ptr<ArrayIndexExpr>
+    std::unique_ptr<ArrayIndexExpr>,
+    // Structs
+    std::unique_ptr<StructInstanceExpr>,
+    std::unique_ptr<FieldAccessExpr>
 >;
 
 // ── Stmt variant ────────────────────────────────────────────
@@ -83,7 +94,10 @@ using Stmt = std::variant<
     std::unique_ptr<FnDeclNode>,
     std::unique_ptr<ReturnNode>,
     std::unique_ptr<ArrayDeclNode>,
-    std::unique_ptr<ArrayAssignNode>
+    std::unique_ptr<ArrayAssignNode>,
+    // Structs
+    std::unique_ptr<StructDeclNode>,
+    std::unique_ptr<StructAssignNode>
 >;
 
 // ── Helper: source location of an Expr ──────────────────────
@@ -101,6 +115,14 @@ struct IntLitExpr {
 struct FloatLitExpr {
     SourceLocation loc;
     double         value;
+};
+
+// ── BoolLitExpr  (true → 1, false → 0) ─────────────────────
+// true/false are first-class boolean literals that evaluate to
+// integer 1 or 0.  Type is Bool, interval is [1,1] or [0,0].
+struct BoolLitExpr {
+    SourceLocation loc;
+    bool           value;  // true or false
 };
 
 struct PiExpr {
@@ -277,6 +299,49 @@ struct ArrayAssignNode {
     std::string    name;
     Expr           index;
     Expr           value;
+};
+
+// ── StructDeclNode  (struct name { field, ... } ;) ───────────
+// Declares a named record type with one or more named float
+// fields.  The fields list must be non-empty; duplicates are
+// rejected by the semantic pass.
+struct StructDeclNode {
+    SourceLocation           loc;
+    std::string              name;    // struct type name, e.g. "vec2"
+    std::vector<std::string> fields;  // field names, e.g. ["x", "y"]
+};
+
+// ── StructAssignNode  (instance.field = expr ;) ──────────────
+// Assigns a value to a single field of an already-declared
+// struct instance.  Desugars to assignment of `instance.field`.
+struct StructAssignNode {
+    SourceLocation loc;
+    std::string    instance;   // e.g. "p"
+    std::string    field;      // e.g. "x"
+    Expr           value;
+};
+
+// ── StructInstanceExpr  (TypeName { f1: expr, f2: expr, ... }) ─
+// Struct literal that initialises all fields.  Used as the RHS
+// of an ordinary `var = ...` assignment where `var` will host
+// the flat fields `var.f1`, `var.f2`, etc.
+struct StructFieldInit {
+    std::string field;
+    Expr        value;
+};
+struct StructInstanceExpr {
+    SourceLocation              loc;
+    std::string                 type_name;   // e.g. "vec2"
+    std::vector<StructFieldInit> inits;       // ordered initialisers
+};
+
+// ── FieldAccessExpr  (instance.field) ────────────────────────
+// Reads the value of a single named field.  Desugars to reading
+// the flat scalar variable `instance.field`.
+struct FieldAccessExpr {
+    SourceLocation loc;
+    std::string    instance;  // e.g. "p"
+    std::string    field;     // e.g. "x"
 };
 
 // ============================================================

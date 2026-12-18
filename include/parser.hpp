@@ -70,6 +70,8 @@ private:
     std::unique_ptr<ReturnNode>      parse_return_stmt();
     std::unique_ptr<ArrayAssignNode> parse_array_assign(std::string arr_name,
                                                         SourceLocation arr_loc);
+    // Structs
+    std::unique_ptr<StructDeclNode>  parse_struct_decl();
 
     // ── Expression parser (Pratt) ─────────────────────
     // min_bp = minimum binding power for the current call

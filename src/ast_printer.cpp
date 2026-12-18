@@ -83,6 +83,20 @@ std::string AstPrinter::print_stmt(const Stmt& s) {
                    " " + print_expr(p->index) +
                    " " + print_expr(p->value) + ")";
         }
+        // Structs
+        else if constexpr (std::is_same_v<T, StructDeclNode>) {
+            std::string r = "(struct-decl " + p->name + " {";
+            for (std::size_t i = 0; i < p->fields.size(); ++i) {
+                if (i) r += ", ";
+                r += p->fields[i];
+            }
+            r += "})";
+            return r;
+        }
+        else if constexpr (std::is_same_v<T, StructAssignNode>) {
+            return "(struct-assign " + p->instance + "." + p->field +
+                   " " + print_expr(p->value) + ")";
+        }
         return "?stmt";
     }, s);
 }
@@ -102,6 +116,9 @@ std::string AstPrinter::print_expr(const Expr& e) {
 
         if constexpr (std::is_same_v<T, IntLitExpr>) {
             return "(int " + std::to_string(p->value) + ")";
+        }
+        else if constexpr (std::is_same_v<T, BoolLitExpr>) {
+            return std::string(p->value ? "(bool true)" : "(bool false)");
         }
         else if constexpr (std::is_same_v<T, FloatLitExpr>) {
             std::ostringstream os;
@@ -145,6 +162,19 @@ std::string AstPrinter::print_expr(const Expr& e) {
         else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
             return "(array-index " + p->name +
                    " " + print_expr(p->index) + ")";
+        }
+        // Structs
+        else if constexpr (std::is_same_v<T, StructInstanceExpr>) {
+            std::string r = "(struct " + p->type_name + " {";
+            for (std::size_t i = 0; i < p->inits.size(); ++i) {
+                if (i) r += ", ";
+                r += p->inits[i].field + ": " + print_expr(p->inits[i].value);
+            }
+            r += "})";
+            return r;
+        }
+        else if constexpr (std::is_same_v<T, FieldAccessExpr>) {
+            return p->instance + "." + p->field;
         }
         return "?expr";
     }, e);

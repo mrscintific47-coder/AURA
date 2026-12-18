@@ -149,6 +149,11 @@ void DimChecker::check_stmt(const Stmt& s) {
             check_expr(p->index);
             check_expr(p->value); // elements are dimensionless
         }
+        // Structs: fields are dimensionless scalars; just recurse on values
+        else if constexpr (std::is_same_v<T, StructDeclNode>)  { /* type declaration only */ }
+        else if constexpr (std::is_same_v<T, StructAssignNode>) {
+            check_expr(p->value);
+        }
     }, s);
 }
 
@@ -229,9 +234,10 @@ DimVec DimChecker::check_expr(const Expr& e) {
         using T = std::decay_t<decltype(*p)>;
 
         // ── Literals ──────────────────────────────────────
-        if constexpr (std::is_same_v<T, IntLitExpr> ||
-                      std::is_same_v<T, FloatLitExpr>) {
-            return DIM_DIMENSIONLESS; // bare numbers have no dimension
+        if constexpr (std::is_same_v<T, IntLitExpr>  ||
+                      std::is_same_v<T, FloatLitExpr> ||
+                      std::is_same_v<T, BoolLitExpr>) {
+            return DIM_DIMENSIONLESS; // bare numbers/booleans have no dimension
         }
         else if constexpr (std::is_same_v<T, PiExpr>) {
             return DIM_DIMENSIONLESS; // pi is dimensionless
@@ -351,6 +357,14 @@ DimVec DimChecker::check_expr(const Expr& e) {
         else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
             check_expr(p->index);
             return DIM_DIMENSIONLESS; // array elements are dimensionless
+        }
+        // Structs: fields are plain floats (dimensionless); check init exprs
+        else if constexpr (std::is_same_v<T, StructInstanceExpr>) {
+            for (const auto& fi : p->inits) check_expr(fi.value);
+            return DIM_DIMENSIONLESS;
+        }
+        else if constexpr (std::is_same_v<T, FieldAccessExpr>) {
+            return DIM_DIMENSIONLESS; // flat fields are dimensionless scalars
         }
 
         return DIM_DIMENSIONLESS;

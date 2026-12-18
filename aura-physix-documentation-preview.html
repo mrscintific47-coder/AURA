@@ -1,0 +1,113 @@
+<html lang="en"><head><meta charset="UTF-8" /><title>AURA docs preview</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;background:#f7f8fa;color:#1f2328;line-height:1.6}
+.hero{background:linear-gradient(135deg,#1b1f27 0%,#2d333b 100%);color:#cdd9e5;padding:40px 48px;border-radius:0}
+.hero h1{font-size:30px;font-weight:700;color:#fff;margin-bottom:6px}
+.hero .sub{font-size:15px;color:#768390;margin-bottom:24px}
+.badges{display:flex;gap:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600}
+.b-green{background:#1a7f37;color:#fff}
+.b-blue{background:#0969da;color:#fff}
+.b-purple{background:#6639ba;color:#fff}
+.b-orange{background:#bc4c00;color:#fff}
+.content{max-width:900px;margin:0 auto;padding:40px 48px}
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.card{background:#fff;border:1px solid #e1e4e8;border-radius:8px;padding:18px 20px}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#6639ba;margin-bottom:8px}
+.card p{font-size:13px;color:#57606a}
+code{font-family:monospace;font-size:12.5px;background:#f6f8fa;border:1px solid #e1e4e8;border-radius:4px;padding:1px 5px;color:#0550ae}
+pre{background:#1b1f27;border-radius:8px;padding:18px 22px;margin:16px 0;overflow-x:auto}
+pre code{background:none;border:none;padding:0;color:#cdd9e5;font-size:13px;line-height:1.6}
+.kw{color:#f47067}.fn{color:#dcbdfb}.str{color:#96d0ff}.num{color:#6cb6ff}.cm{color:#768390;font-style:italic}.var{color:#adbac7}.op{color:#f69d50}.ann{color:#8ddb8c}.unit{color:#e3b341}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+th{background:#f6f8fa;text-align:left;padding:8px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#57606a;border-bottom:2px solid #e1e4e8}
+td{padding:8px 12px;border-bottom:1px solid #e1e4e8}
+tr:hover td{background:#f6f8fa}
+.section{margin:36px 0}
+h2{font-size:20px;font-weight:700;padding-bottom:8px;border-bottom:2px solid #e1e4e8;margin-bottom:16px}
+.callout{border-left:4px solid #0969da;background:#ddf4ff;padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13px;color:#0550ae}
+.diag{border:1px solid #e1e4e8;border-radius:6px;overflow:hidden;margin-bottom:10px}
+.diag-h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f6f8fa}
+.diag-b{padding:10px 14px;font-size:13px}
+.pill{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.pe{background:#ffebe9;color:#cf222e}.pw{background:#fff8c5;color:#9a6700}
+.dc{font-weight:700;font-size:13px;font-family:monospace}
+.dc.e{color:#cf222e}.dc.w{color:#9a6700}
+.metric-row{display:flex;gap:12px;margin:16px 0}
+.metric{background:#fff;border:1px solid #e1e4e8;border-radius:8px;padding:14px 16px;flex:1;text-align:center}
+.metric .v{font-size:26px;font-weight:700;color:#6639ba}
+.metric .l{font-size:11px;color:#57606a;margin-top:2px}
+footer{text-align:center;font-size:12px;color:#768390;margin-top:40px;padding-top:16px;border-top:1px solid #e1e4e8}
+</style></head><body>
+<div class="hero">
+  <h1>⚛ AURA &amp; PHYSIX Documentation</h1>
+  <p class="sub">Static analyser and compiler for the PHYSIX physics programming language · v1.0 · C++20</p>
+  <div class="badges">
+    <span class="badge b-green">322/322 tests passing</span>
+    <span class="badge b-blue">Precision 1.0 · Recall 1.0 · F1 1.0</span>
+    <span class="badge b-purple">97 benchmarks</span>
+    <span class="badge b-orange">No external runtime deps</span>
+  </div>
+</div>
+<div class="content">
+
+<div class="section">
+<h2>What is AURA?</h2>
+<p>AURA is a C++20 compiler and static analyser for <strong>PHYSIX</strong> — a domain-specific language for physics programs. It detects division by zero, negative square roots, integer overflow, and array out-of-bounds errors <em>before the program runs</em>, using dimensional type checking and abstract interval analysis.</p>
+<div class="feature-grid">
+  <div class="card"><h3>Dimension Checking</h3><p>7-element SI vector algebra. <code>metre + second</code> is a compile-time error.</p></div>
+  <div class="card"><h3>Interval Analysis</h3><p>Worklist fixed-point solver with branch refinement and widening.</p></div>
+  <div class="card"><h3>Physics-Aware Precision</h3><p>Annotate <code>resistance</code>, <code>mass</code>, <code>kelvin_temp</code> to eliminate false positives.</p></div>
+  <div class="card"><h3>VS Code Integration</h3><p>Live diagnostics + syntax highlighting via <code>aura check --json</code>.</p></div>
+</div>
+</div>
+
+<div class="section">
+<h2>CLI Quick Reference</h2>
+<pre><code><span class="kw">aura check</span> [--json] [--mode-a] &lt;file.phx&gt;   <span class="cm"># static analysis</span>
+<span class="kw">aura run</span>   &lt;file.phx&gt;                         <span class="cm"># run if no errors</span>
+<span class="kw">aura cfg</span>   &lt;file.phx&gt; &gt; out.dot               <span class="cm"># export CFG</span></code></pre>
+<table>
+  <thead><tr><th>Exit</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>0</code></td><td>Fully clean</td></tr>
+    <tr><td><code>1</code></td><td>Hard errors (parse / semantic / dimension)</td></tr>
+    <tr><td><code>2</code></td><td>Warnings only</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="section">
+<h2>Diagnostic Codes</h2>
+<div class="diag"><div class="diag-h"><span class="pill pe">ERROR</span><span class="dc e">AURA-E-PARSE</span></div><div class="diag-b">Syntax error — unexpected token, missing semicolon.</div></div>
+<div class="diag"><div class="diag-h"><span class="pill pe">ERROR</span><span class="dc e">AURA-E-SEMANTIC</span></div><div class="diag-b">Undefined variable, duplicate declaration, recursive call.</div></div>
+<div class="diag"><div class="diag-h"><span class="pill pe">ERROR</span><span class="dc e">AURA-E-DIM-MISMATCH</span></div><div class="diag-b">Incompatible SI dimension vectors on <code>+</code>, <code>-</code>, or comparison.</div></div>
+<div class="diag"><div class="diag-h"><span class="pill pw">WARNING</span><span class="dc w">AURA-W-DIVZERO</span></div><div class="diag-b">Divisor interval contains zero. <strong>Fix:</strong> guard with <code>if (x != 0)</code> or use a quantity annotation.</div></div>
+<div class="diag"><div class="diag-h"><span class="pill pw">WARNING</span><span class="dc w">AURA-W-NEG-SQRT</span></div><div class="diag-b">Argument to <code>sqrt()</code> has a negative lower bound.</div></div>
+<div class="diag"><div class="diag-h"><span class="pill pw">WARNING</span><span class="dc w">AURA-W-OVERFLOW</span></div><div class="diag-b">Integer arithmetic result exceeds <code>[-2³¹, 2³¹−1]</code>.</div></div>
+<div class="diag"><div class="diag-h"><span class="pill pw">WARNING</span><span class="dc w">AURA-W-BOUNDS</span></div><div class="diag-b">Array index interval extends outside <code>[0, length-1]</code>.</div></div>
+</div>
+
+<div class="section">
+<h2>Benchmark Results (Mode B)</h2>
+<div class="metric-row">
+  <div class="metric"><div class="v">97</div><div class="l">Programs</div></div>
+  <div class="metric"><div class="v">1.0</div><div class="l">Precision</div></div>
+  <div class="metric"><div class="v">1.0</div><div class="l">Recall</div></div>
+  <div class="metric"><div class="v">1.0</div><div class="l">F1 Score</div></div>
+</div>
+</div>
+
+<div class="section">
+<h2>Example — Ohm's Law</h2>
+<pre><code><span class="var">R</span><span class="op">:</span> <span class="ann">resistance</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">1000</span>) <span class="unit">ohm</span><span class="op">;</span>  <span class="cm">// strictly positive → no DIVZERO</span>
+<span class="var">V</span> <span class="op">=</span> <span class="fn">input</span>(<span class="num">0</span>, <span class="num">240</span>)<span class="op">;</span>
+<span class="var">I</span> <span class="op">=</span> <span class="var">V</span> <span class="op">/</span> <span class="var">R</span><span class="op">;</span>
+<span class="fn">print</span>(<span class="var">I</span>)<span class="op">;</span></code></pre>
+<div class="callout">The full documentation is in <strong>docs/index.html</strong> in the repository — open it in any browser.</div>
+</div>
+
+<footer>AURA &amp; PHYSIX · C++20 · CMake · Catch2 · Made with IBM Bob</footer>
+</div>
+</body></html>

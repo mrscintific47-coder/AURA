@@ -54,7 +54,9 @@ struct Operand {
 };
 
 // ── Instructions ─────────────────────────────────────────────
-struct InstrAssign   { std::string dest; Operand src; };
+struct InstrAssign   { std::string dest; Operand src;
+                       SourceLocation loc;             // source location (for diagnostics)
+                     };
 struct InstrBinOp    { std::string dest; BinOp op; Operand lhs; Operand rhs;
                        bool is_int = false; // true when result type is int (overflow check)
                        SourceLocation loc;  // location of the operator in source

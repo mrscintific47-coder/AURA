@@ -56,6 +56,9 @@ enum class TokenKind {
     KwTrue,         // true  (reserved)
     KwFalse,        // false (reserved)
 
+    // Struct type declaration
+    KwStruct,       // struct
+
     // ── Operators ─────────────────────────────────────
     Plus,           // +
     Minus,          // -
@@ -82,6 +85,7 @@ enum class TokenKind {
     Semicolon,      // ;
     Colon,          // :
     Comma,          // ,
+    Dot,            // .
     LParen,         // (
     RParen,         // )
     LBrace,         // {

@@ -11,6 +11,7 @@ const char* value_type_name(ValueType t) noexcept {
     switch (t) {
     case ValueType::Int:     return "int";
     case ValueType::Float:   return "float";
+    case ValueType::Bool:    return "bool";
     case ValueType::Unknown: return "unknown";
     }
     return "?";
@@ -88,6 +89,19 @@ bool SymbolTable::register_fn(const FunctionEntry& fn) {
 const FunctionEntry* SymbolTable::lookup_fn(const std::string& name) const {
     auto it = m_functions.find(name);
     return (it != m_functions.end()) ? &it->second : nullptr;
+}
+
+// ── register_struct ──────────────────────────────────────────
+bool SymbolTable::register_struct(const StructEntry& se) {
+    if (m_structs.count(se.name)) return false;
+    m_structs.emplace(se.name, se);
+    return true;
+}
+
+// ── lookup_struct ────────────────────────────────────────────
+const StructEntry* SymbolTable::lookup_struct(const std::string& name) const {
+    auto it = m_structs.find(name);
+    return (it != m_structs.end()) ? &it->second : nullptr;
 }
 
 // ── register_builtin_units ──────────────────────────────────

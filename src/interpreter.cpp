@@ -96,12 +96,30 @@ bool Interpreter::exec_stmt(const Stmt& s) {
         else if constexpr (std::is_same_v<T, ReturnNode>)       return exec_return(*p);
         else if constexpr (std::is_same_v<T, ArrayDeclNode>)    return exec_array_decl(*p);
         else if constexpr (std::is_same_v<T, ArrayAssignNode>)  return exec_array_assign(*p);
+        // Structs
+        else if constexpr (std::is_same_v<T, StructDeclNode>)   return true; // type only
+        else if constexpr (std::is_same_v<T, StructAssignNode>) {
+            Value v = eval(p->value);
+            std::string flat = p->instance + "." + p->field;
+            set_var(flat, v);
+            return !has_errors();
+        }
         return true;
     }, s);
 }
 
 // ── exec_assign ──────────────────────────────────────────────
 bool Interpreter::exec_assign(const AssignNode& node) {
+    // Struct instance literal — desugar to flat field variables
+    if (const auto* si = std::get_if<std::unique_ptr<StructInstanceExpr>>(&node.rhs)) {
+        const StructInstanceExpr& sie = **si;
+        for (const auto& fi : sie.inits) {
+            Value v = eval(fi.value);
+            std::string flat = node.lhs + "." + fi.field;
+            set_var(flat, v);
+        }
+        return !has_errors();
+    }
     Value v = eval(node.rhs);
     set_var(node.lhs, v);
     return !has_errors();
@@ -151,6 +169,9 @@ Value Interpreter::eval(const Expr& e) {
 
         if constexpr (std::is_same_v<T, IntLitExpr>)
             return Value::from_int(p->value);
+
+        else if constexpr (std::is_same_v<T, BoolLitExpr>)
+            return Value::from_bool(p->value);
 
         else if constexpr (std::is_same_v<T, FloatLitExpr>)
             return Value::from_float(p->value);
@@ -262,6 +283,16 @@ Value Interpreter::eval(const Expr& e) {
         }
         else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
             return eval_array_index(*p);
+        }
+        // Structs
+        else if constexpr (std::is_same_v<T, FieldAccessExpr>) {
+            std::string flat = p->instance + "." + p->field;
+            return get_var(flat, p->loc);
+        }
+        else if constexpr (std::is_same_v<T, StructInstanceExpr>) {
+            // Struct literals in expression context (unusual but legal)
+            // just return 0.0 — the meaningful work is done by exec_assign
+            return Value::from_float(0.0);
         }
 
         return Value::from_int(0);

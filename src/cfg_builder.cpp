@@ -55,11 +55,25 @@ void CfgBuilder::lower_stmt(const Stmt& s) {
         else if constexpr (std::is_same_v<T, ReturnNode>)       lower_return(*p);
         else if constexpr (std::is_same_v<T, ArrayDeclNode>)    lower_array_decl(*p);
         else if constexpr (std::is_same_v<T, ArrayAssignNode>)  lower_array_assign(*p);
+        // Structs
+        else if constexpr (std::is_same_v<T, StructDeclNode>)   { /* no code, type info only */ }
+        else if constexpr (std::is_same_v<T, StructAssignNode>) lower_struct_assign(*p);
     }, s);
 }
 
 // ── lower_assign ─────────────────────────────────────────────
 void CfgBuilder::lower_assign(const AssignNode& node) {
+    // Special case: RHS is a struct literal — desugar to flat field assignments.
+    if (const auto* si = std::get_if<std::unique_ptr<StructInstanceExpr>>(&node.rhs)) {
+        const StructInstanceExpr& sie = **si;
+        for (const auto& fi : sie.inits) {
+            Operand fval = lower_expr(fi.value);
+            std::string flat = node.lhs + "." + fi.field;
+            emit(InstrAssign{flat, fval});
+        }
+        return;
+    }
+
     // Phase 8: if the RHS is input() and the LHS has a quantity annotation,
     // emit InstrInput with the quantity so the interval engine can apply
     // Mode-B seeding directly (no extra temp + assign round-trip).
@@ -157,6 +171,9 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
         if constexpr (std::is_same_v<T, IntLitExpr>)
             return Operand::iconst(p->value);
 
+        else if constexpr (std::is_same_v<T, BoolLitExpr>)
+            return Operand::iconst(p->value ? 1LL : 0LL);
+
         else if constexpr (std::is_same_v<T, FloatLitExpr>)
             return Operand::fconst(p->value);
 
@@ -222,6 +239,29 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
         else if constexpr (std::is_same_v<T, ArrayIndexExpr>) {
             return lower_array_index(*p);
         }
+        // Structs
+        else if constexpr (std::is_same_v<T, StructInstanceExpr>) {
+            // Desugar: assign each flat field and return 0.0 as placeholder
+            for (const auto& fi : p->inits) {
+                Operand fval = lower_expr(fi.value);
+                // The semantic pass has already registered flat symbols;
+                // here we emit assignments into the CFG.
+                // The instance variable name comes from the AssignNode which
+                // wraps this expression — we can't know it here, so the semantic
+                // pass handles field registration, and the AssignNode lowering
+                // path (lower_assign) will not reach here because visit_assign
+                // returns early for StructInstanceExpr.
+                // Emit a no-op assignment to a fresh temp to consume the value.
+                std::string dest = fresh();
+                emit(InstrAssign{dest, fval});
+            }
+            return Operand::fconst(0.0);
+        }
+        else if constexpr (std::is_same_v<T, FieldAccessExpr>) {
+            // Desugar: read flat variable instance.field
+            std::string flat = p->instance + "." + p->field;
+            return Operand::var(flat);
+        }
 
         return Operand::iconst(0); // unreachable
     }, e);
@@ -264,6 +304,14 @@ void CfgBuilder::lower_array_assign(const ArrayAssignNode& node) {
     Operand idx = lower_expr(node.index);
     Operand val = lower_expr(node.value);
     emit(InstrArrayWrite{node.name, idx, val, node.loc});
+}
+
+// ── lower_struct_assign (structs) ────────────────────────────
+// p.x = expr ; → emit: p.x = lower_expr(value)
+void CfgBuilder::lower_struct_assign(const StructAssignNode& node) {
+    Operand val = lower_expr(node.value);
+    std::string flat = node.instance + "." + node.field;
+    emit(InstrAssign{flat, val});
 }
 
 // ── lower_user_call (Phase 7) ────────────────────────────────

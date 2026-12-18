@@ -88,6 +88,16 @@ void IntervalEngine::check_sqrt(const AbstractVal& arg, SourceLocation loc) {
     }
 }
 
+void IntervalEngine::check_nonfinite(double val, SourceLocation loc) {
+    if (std::isnan(val)) {
+        warn(loc, "AURA-W-NONFINITE",
+             "float literal is NaN (not-a-number)");
+    } else if (std::isinf(val)) {
+        warn(loc, "AURA-W-NONFINITE",
+             "float literal is infinite (IEEE-754 overflow)");
+    }
+}
+
 void IntervalEngine::check_overflow(const AbstractVal& val, SourceLocation loc) {
     if (val.is_bottom() || val.is_top()) return;
     constexpr double INT_MIN_D = -2147483648.0;
@@ -452,7 +462,18 @@ void IntervalEngine::analyse(const CFG& cfg) {
             // Run safety checks BEFORE updating state (pre-state)
             std::visit([&](const auto& i) {
                 using T = std::decay_t<decltype(i)>;
-                if constexpr (std::is_same_v<T, InstrBinOp>) {
+                if constexpr (std::is_same_v<T, InstrAssign>) {
+                    // Check for NaN/inf float literal assignments
+                    if (i.src.kind == Operand::Kind::FloatConst) {
+                        check_nonfinite(i.src.fval, i.loc);
+                    }
+                }
+                else if constexpr (std::is_same_v<T, InstrBinOp>) {
+                    // Check float literal operands for non-finite values
+                    if (i.lhs.kind == Operand::Kind::FloatConst)
+                        check_nonfinite(i.lhs.fval, i.loc);
+                    if (i.rhs.kind == Operand::Kind::FloatConst)
+                        check_nonfinite(i.rhs.fval, i.loc);
                     if (i.op == BinOp::Div) {
                         AbstractVal rv = eval_operand(i.rhs, cur);
                         check_div(rv, i.loc);  // real source location

@@ -37,6 +37,7 @@ static const std::unordered_map<std::string, TokenKind> s_keywords = {
     {"elapsed_time",    TokenKind::KwElapsedTime},
     {"true",            TokenKind::KwTrue},
     {"false",           TokenKind::KwFalse},
+    {"struct",          TokenKind::KwStruct},
 };
 
 // ── token_kind_name (defined here, declared in token.hpp) ───
@@ -66,6 +67,7 @@ const char* token_kind_name(TokenKind k) noexcept {
     case TokenKind::KwElapsedTime:  return "elapsed_time";
     case TokenKind::KwTrue:         return "true";
     case TokenKind::KwFalse:        return "false";
+    case TokenKind::KwStruct:       return "struct";
     case TokenKind::Plus:           return "+";
     case TokenKind::Minus:          return "-";
     case TokenKind::Star:           return "*";
@@ -85,6 +87,7 @@ const char* token_kind_name(TokenKind k) noexcept {
     case TokenKind::Semicolon:      return ";";
     case TokenKind::Colon:          return ":";
     case TokenKind::Comma:          return ",";
+    case TokenKind::Dot:            return ".";
     case TokenKind::LParen:         return "(";
     case TokenKind::RParen:         return ")";
     case TokenKind::LBrace:         return "{";
@@ -228,6 +231,7 @@ Token Lexer::scan_operator_or_punct(std::uint32_t start) {
     case ';': return Token::make(TokenKind::Semicolon, loc_at(start, 1), ";");
     case ':': return Token::make(TokenKind::Colon,     loc_at(start, 1), ":");
     case ',': return Token::make(TokenKind::Comma,     loc_at(start, 1), ",");
+    case '.': return Token::make(TokenKind::Dot,       loc_at(start, 1), ".");
     case '(': return Token::make(TokenKind::LParen,    loc_at(start, 1), "(");
     case ')': return Token::make(TokenKind::RParen,    loc_at(start, 1), ")");
     case '{': return Token::make(TokenKind::LBrace,    loc_at(start, 1), "{");

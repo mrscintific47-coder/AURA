@@ -102,6 +102,9 @@ std::optional<Stmt> Parser::parse_statement() {
         case TokenKind::KwUnit:
             return Stmt{parse_unit_decl()};
 
+        case TokenKind::KwStruct:
+            return Stmt{parse_struct_decl()};
+
         case TokenKind::KwFn:
             return Stmt{parse_fn_decl()};
 
@@ -125,6 +128,24 @@ std::optional<Stmt> Parser::parse_statement() {
             //   IDENT ":" quantity "=" rhs_expr ";"  → annotated var_decl
             SourceLocation lhs_loc = t.loc;
             std::string    lhs_name = t.lexeme;
+
+            // ── Struct field assignment: IDENT "." IDENT "=" ──
+            if (peek(1).kind == TokenKind::Dot) {
+                advance(); // consume IDENT (instance name)
+                advance(); // consume '.'
+                const Token& field_tok = expect(TokenKind::Ident,
+                    "expected field name after '.'");
+                expect(TokenKind::Eq, "expected '=' in field assignment");
+                auto [rhs, unit_ann] = parse_rhs_expr();
+                (void)unit_ann;
+                expect(TokenKind::Semicolon, "expected ';' after field assignment");
+                auto node       = std::make_unique<StructAssignNode>();
+                node->loc      = lhs_loc;
+                node->instance = lhs_name;
+                node->field    = field_tok.lexeme;
+                node->value    = std::move(rhs);
+                return Stmt{std::move(node)};
+            }
 
             // ── D9: array element assign: IDENT "[" ──────────
             if (peek(1).kind == TokenKind::LBracket) {
@@ -478,6 +499,15 @@ Expr Parser::parse_primary() {
         return Expr{std::move(node)};
     }
 
+    // Boolean literals: true → 1, false → 0
+    if (t.kind == TokenKind::KwTrue || t.kind == TokenKind::KwFalse) {
+        advance();
+        auto node  = std::make_unique<BoolLitExpr>();
+        node->loc  = t.loc;
+        node->value = (t.kind == TokenKind::KwTrue);
+        return Expr{std::move(node)};
+    }
+
     // pi constant
     if (t.kind == TokenKind::KwPi) {
         advance();
@@ -526,19 +556,29 @@ Expr Parser::parse_primary() {
         advance();
         expect(TokenKind::LParen, "expected '(' after 'input'");
 
-        // min — must be a numeric literal (D5)
+        // Helper: parse a signed numeric literal (optional '-' + number).
+        // Returns true and sets val on success; false on failure.
+        auto parse_bound = [&](double& val) -> bool {
+            double sign = 1.0;
+            if (check(TokenKind::Minus)) { advance(); sign = -1.0; }
+            const Token& tok = peek();
+            if (tok.kind == TokenKind::IntLiteral) {
+                val = sign * static_cast<double>(std::get<std::int64_t>(tok.value));
+                advance();
+                return true;
+            } else if (tok.kind == TokenKind::FloatLiteral) {
+                val = sign * std::get<double>(tok.value);
+                advance();
+                return true;
+            }
+            return false;
+        };
+
+        // min — numeric literal, may be negative (e.g. Celsius temperatures)
         double min_val = 0.0, max_val = 0.0;
-        const Token& min_tok = peek();
-        if (min_tok.kind == TokenKind::IntLiteral) {
-            min_val = static_cast<double>(std::get<std::int64_t>(min_tok.value));
-            advance();
-        } else if (min_tok.kind == TokenKind::FloatLiteral) {
-            min_val = std::get<double>(min_tok.value);
-            advance();
-        } else {
-            error(min_tok, "input() min bound must be a numeric literal");
+        if (!parse_bound(min_val)) {
+            error(peek(), "input() min bound must be a numeric literal");
             synchronise();
-            // return a dummy node to avoid crashing
             auto dummy = std::make_unique<InputExpr>();
             dummy->loc = t.loc;
             return Expr{std::move(dummy)};
@@ -546,16 +586,9 @@ Expr Parser::parse_primary() {
 
         expect(TokenKind::Comma, "expected ',' in input(min, max)");
 
-        // max — must be a numeric literal (D5)
-        const Token& max_tok = peek();
-        if (max_tok.kind == TokenKind::IntLiteral) {
-            max_val = static_cast<double>(std::get<std::int64_t>(max_tok.value));
-            advance();
-        } else if (max_tok.kind == TokenKind::FloatLiteral) {
-            max_val = std::get<double>(max_tok.value);
-            advance();
-        } else {
-            error(max_tok, "input() max bound must be a numeric literal");
+        // max — numeric literal, may be negative
+        if (!parse_bound(max_val)) {
+            error(peek(), "input() max bound must be a numeric literal");
             synchronise();
             auto dummy = std::make_unique<InputExpr>();
             dummy->loc = t.loc;
@@ -611,6 +644,45 @@ Expr Parser::parse_primary() {
             node->name  = arr_name;
             node->index = std::move(idx);
             return Expr{std::move(node)};
+        }
+
+        // Check for field access: IDENT '.' IDENT
+        if (peek(1).kind == TokenKind::Dot) {
+            advance(); // consume IDENT (instance)
+            advance(); // consume '.'
+            const Token& field_tok = expect(TokenKind::Ident,
+                "expected field name after '.'");
+            auto node      = std::make_unique<FieldAccessExpr>();
+            node->loc      = t.loc;
+            node->instance = t.lexeme;
+            node->field    = field_tok.lexeme;
+            return Expr{std::move(node)};
+        }
+
+        // Check for struct literal: IDENT '{' (struct initializer)
+        if (peek(1).kind == TokenKind::LBrace) {
+            // This is TypeName { field: expr, ... }
+            // Peek(2) must be IDENT (a field name) or '}' to disambiguate from a block
+            if (peek(2).kind == TokenKind::Ident || peek(2).kind == TokenKind::RBrace) {
+                advance(); // consume type name IDENT
+                advance(); // consume '{'
+                auto node = std::make_unique<StructInstanceExpr>();
+                node->loc       = t.loc;
+                node->type_name = t.lexeme;
+                while (!at_end() && !check(TokenKind::RBrace)) {
+                    const Token& f = expect(TokenKind::Ident,
+                        "expected field name in struct literal");
+                    expect(TokenKind::Colon, "expected ':' after field name");
+                    Expr val = parse_expr();
+                    StructFieldInit fi;
+                    fi.field = f.lexeme;
+                    fi.value = std::move(val);
+                    node->inits.push_back(std::move(fi));
+                    if (!match(TokenKind::Comma)) break;
+                }
+                expect(TokenKind::RBrace, "expected '}' to close struct literal");
+                return Expr{std::move(node)};
+            }
         }
 
         // Plain identifier
@@ -708,6 +780,39 @@ std::unique_ptr<ArrayAssignNode> Parser::parse_array_assign(
     node->name  = std::move(arr_name);
     node->index = std::move(idx);
     node->value = std::move(rhs);
+    return node;
+}
+
+// ── parse_struct_decl ────────────────────────────────────────
+// struct name { field1, field2, ... } ;
+std::unique_ptr<StructDeclNode> Parser::parse_struct_decl() {
+    SourceLocation loc = peek().loc;
+    expect(TokenKind::KwStruct, "expected 'struct'");
+
+    const Token& name_tok = expect(TokenKind::Ident,
+        "expected struct type name after 'struct'");
+    std::string type_name = name_tok.lexeme;
+
+    expect(TokenKind::LBrace, "expected '{' after struct name");
+
+    std::vector<std::string> fields;
+    while (!at_end() && !check(TokenKind::RBrace)) {
+        const Token& f = expect(TokenKind::Ident, "expected field name in struct body");
+        fields.push_back(f.lexeme);
+        if (!match(TokenKind::Comma)) break;
+    }
+
+    expect(TokenKind::RBrace, "expected '}' to close struct body");
+    expect(TokenKind::Semicolon, "expected ';' after struct declaration");
+
+    if (fields.empty()) {
+        m_errors.push_back({loc, "struct '" + type_name + "' must have at least one field"});
+    }
+
+    auto node    = std::make_unique<StructDeclNode>();
+    node->loc    = loc;
+    node->name   = std::move(type_name);
+    node->fields = std::move(fields);
     return node;
 }
 

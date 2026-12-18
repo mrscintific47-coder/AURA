@@ -85,10 +85,11 @@ private:
     void apply_instr(const Instr& ins, AbstractState& state);
     AbstractVal eval_operand(const Operand& op, const AbstractState& state) const;
 
-    void check_div     (const AbstractVal& divisor,  SourceLocation loc);
-    void check_sqrt    (const AbstractVal& arg,       SourceLocation loc);
-    void check_overflow(const AbstractVal& val,       SourceLocation loc);
-    void check_bounds  (const AbstractVal& idx, std::int64_t size, SourceLocation loc); // Phase 7
+    void check_div       (const AbstractVal& divisor,  SourceLocation loc);
+    void check_sqrt      (const AbstractVal& arg,       SourceLocation loc);
+    void check_overflow  (const AbstractVal& val,       SourceLocation loc);
+    void check_nonfinite (double val,                   SourceLocation loc);
+    void check_bounds    (const AbstractVal& idx, std::int64_t size, SourceLocation loc); // Phase 7
 
     AbstractState refine_state(const AbstractState& state,
                                 const Operand& cond,

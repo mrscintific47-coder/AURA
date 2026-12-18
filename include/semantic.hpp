@@ -23,6 +23,7 @@
 #include "source_manager.hpp"
 
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace aura {
@@ -56,6 +57,9 @@ private:
     // Phase 7: function context tracking
     bool        m_in_function  = false;
     std::string m_current_fn;           // name of function currently being analysed
+    // Call stack for mutual-recursion detection (DFS).  Contains every function
+    // name on the current analysis call stack.
+    std::unordered_set<std::string> m_call_stack;
 
     void error(SourceLocation loc, const std::string& msg);
 
@@ -74,12 +78,18 @@ private:
     void visit_return(ReturnNode& node);
     void visit_array_decl(ArrayDeclNode& node);
     void visit_array_assign(ArrayAssignNode& node);
+    // Structs
+    void visit_struct_decl(StructDeclNode& node);
+    void visit_struct_assign(StructAssignNode& node);
 
     // ── Expression visitors ──────────────────────────
     ValueType visit_expr(const Expr& e);
     // Phase 7 expression helpers (called from visit_expr)
     ValueType visit_user_call(const UserCallExpr& node);
     ValueType visit_array_index(const ArrayIndexExpr& node);
+    // Struct expression helpers
+    ValueType visit_struct_instance(const StructInstanceExpr& node);
+    ValueType visit_field_access(const FieldAccessExpr& node);
 };
 
 } // namespace aura
