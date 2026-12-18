@@ -33,7 +33,13 @@ function resolveAuraBinary(): string {
         return explicit;
     }
 
-    // 2. Look for <workspaceFolder>/build/aura  (the standard cmake output).
+    // 2. ~/.local/bin/aura  (installed by: cp build/aura ~/.local/bin/aura)
+    const localBin = path.join(process.env['HOME'] ?? '', '.local', 'bin', 'aura');
+    if (fs.existsSync(localBin)) {
+        return localBin;
+    }
+
+    // 3. <workspaceFolder>/build/aura  (fallback when running from source).
     const folders = vscode.workspace.workspaceFolders;
     if (folders && folders.length > 0) {
         const candidate = path.join(folders[0].uri.fsPath, 'build', 'aura');
@@ -42,7 +48,7 @@ function resolveAuraBinary(): string {
         }
     }
 
-    // 3. Fall back to "aura" on PATH.
+    // 4. "aura" on the system PATH.
     return 'aura';
 }
 
