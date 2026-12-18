@@ -5,6 +5,7 @@
   "patterns": [
     { "include": "#comment" },
     { "include": "#keyword" },
+    { "include": "#boolean" },
     { "include": "#quantity" },
     { "include": "#builtin-fn" },
     { "include": "#builtin-unit" },
@@ -19,7 +20,11 @@
     },
     "keyword": {
       "name": "keyword.control.physix",
-      "match": "\\b(if|else|while|fn|return|unit|arr|print|input)\\b"
+      "match": "\\b(if|else|while|fn|return|unit|arr|print|input|struct)\\b"
+    },
+    "boolean": {
+      "name": "constant.language.physix",
+      "match": "\\b(true|false)\\b"
     },
     "quantity": {
       "name": "storage.type.physix",
