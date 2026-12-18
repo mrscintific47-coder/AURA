@@ -22,7 +22,9 @@
 #include "symbol_table.hpp"
 #include "source_manager.hpp"
 
+#include <set>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
@@ -67,6 +69,9 @@ private:
     bool                 m_use_quantity_seeding;
 
     std::vector<IntervalWarning> m_warnings;
+    // Deduplication key: (code, line, col) so the same warning at the
+    // same source location is never emitted twice across analysis passes.
+    std::set<std::tuple<std::string,std::uint32_t,std::uint32_t>> m_warned;
     std::vector<AbstractState>   m_states;
     std::vector<int>             m_visit_count;
     // Phase 7: array sizes tracked by InstrArrayDecl

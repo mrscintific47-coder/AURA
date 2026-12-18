@@ -57,12 +57,16 @@ struct Operand {
 struct InstrAssign   { std::string dest; Operand src; };
 struct InstrBinOp    { std::string dest; BinOp op; Operand lhs; Operand rhs;
                        bool is_int = false; // true when result type is int (overflow check)
+                       SourceLocation loc;  // location of the operator in source
                      };
 struct InstrUnaryOp  { std::string dest; UnaryOp op; Operand src; };
 struct InstrInput    { std::string dest; double min_val; double max_val;
                        std::optional<TokenKind> quantity; // nullopt = no annotation
+                       SourceLocation loc;               // location of input() call
                      };
-struct InstrCall     { std::string dest; BuiltinFn fn; Operand arg; };
+struct InstrCall     { std::string dest; BuiltinFn fn; Operand arg;
+                       SourceLocation loc;               // location of call in source
+                     };
 struct InstrConvert  { std::string dest; Operand src; std::string unit; };
 struct InstrPrint    { Operand src; };
 // Phase 7: array instructions

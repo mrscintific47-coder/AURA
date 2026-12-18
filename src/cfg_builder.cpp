@@ -70,7 +70,7 @@ void CfgBuilder::lower_assign(const AssignNode& node) {
             if (sym && sym->quantity.has_value())
                 qty = sym->quantity;
         }
-        emit(InstrInput{node.lhs, (*ip)->min_val, (*ip)->max_val, qty});
+        emit(InstrInput{node.lhs, (*ip)->min_val, (*ip)->max_val, qty, (*ip)->loc});
         return;
     }
     Operand rhs = lower_expr(node.rhs);
@@ -181,7 +181,7 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
                 return false;
             };
             if (operand_is_int(lhs) && operand_is_int(rhs)) is_int = true;
-            emit(InstrBinOp{dest, p->op, lhs, rhs, is_int});
+            emit(InstrBinOp{dest, p->op, lhs, rhs, is_int, p->loc});
             return Operand::var(dest);
         }
 
@@ -195,7 +195,7 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
         else if constexpr (std::is_same_v<T, CallExpr>) {
             Operand arg = lower_expr(p->arg);
             std::string dest = fresh();
-            emit(InstrCall{dest, p->fn, arg});
+            emit(InstrCall{dest, p->fn, arg, p->loc});
             return Operand::var(dest);
         }
 
@@ -211,7 +211,7 @@ Operand CfgBuilder::lower_expr(const Expr& e) {
             // AssignNode (lower_assign handles that case with quantity lookup).
             // Emit a plain InstrInput with no quantity annotation.
             std::string dest = fresh();
-            emit(InstrInput{dest, p->min_val, p->max_val, std::nullopt});
+            emit(InstrInput{dest, p->min_val, p->max_val, std::nullopt, p->loc});
             return Operand::var(dest);
         }
 

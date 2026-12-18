@@ -1,10 +1,15 @@
 // ============================================================
-//  main.cpp  —  AURA CLI  (Phase 5)
+//  main.cpp  —  AURA CLI
 //
 //  Commands:
-//    aura check [--json] <file.phx>   — lex/parse/semantic/dim check
-//    aura run   <file.phx>            — check + interpret
-//    aura cfg   <file.phx>            — check + emit Graphviz .dot
+//    aura check [--json] [--mode-a] <file.phx>
+//    aura run   <file.phx>
+//    aura cfg   <file.phx>
+//
+//  Exit codes:
+//    0  — no errors, no warnings
+//    1  — one or more errors (parse / semantic / dim)
+//    2  — no errors, but interval warnings emitted
 // ============================================================
 
 #include <cstring>
@@ -101,23 +106,30 @@ struct AnalysisState {
 static void usage(const char* argv0) {
     std::cerr
         << "Usage:\n"
-        << "  " << argv0 << " check [--json] <file.phx>\n"
+        << "  " << argv0 << " check [--json] [--mode-a] <file.phx>\n"
         << "  " << argv0 << " run   <file.phx>\n"
-        << "  " << argv0 << " cfg   <file.phx>\n";
+        << "  " << argv0 << " cfg   <file.phx>\n"
+        << "\nOptions (check):\n"
+        << "  --json    emit diagnostics as a JSON array to stdout\n"
+        << "  --mode-a  disable quantity-seeding (baseline; more false positives)\n"
+        << "\nExit codes: 0=clean  1=errors  2=warnings-only\n";
 }
 
 int main(int argc, char* argv[]) {
     if (argc < 3) { usage(argv[0]); return 1; }
 
-    std::string cmd  = argv[1];
-    bool json_mode   = false;
+    std::string cmd   = argv[1];
+    bool json_mode    = false;
+    bool mode_a       = false;
     std::string file;
 
     if (cmd == "check") {
         int arg_idx = 2;
-        if (argc > 3 && std::strcmp(argv[2], "--json") == 0) {
-            json_mode = true;
-            arg_idx   = 3;
+        while (arg_idx < argc && argv[arg_idx][0] == '-') {
+            if (std::strcmp(argv[arg_idx], "--json") == 0)   json_mode = true;
+            else if (std::strcmp(argv[arg_idx], "--mode-a") == 0) mode_a = true;
+            else { usage(argv[0]); return 1; }
+            ++arg_idx;
         }
         if (arg_idx >= argc) { usage(argv[0]); return 1; }
         file = argv[arg_idx];
@@ -151,10 +163,12 @@ int main(int argc, char* argv[]) {
     dim.check(prog);
 
     // ── Interval analysis ─────────────────────────────────────
-    // Pass symbol table to CfgBuilder for Phase 8 quantity seeding (Mode B).
-    aura::CfgBuilder cfg_builder(sm, &sem.symbol_table());
+    // Mode B (default): quantity seeding ON — fewer false positives.
+    // Mode A (--mode-a flag): baseline, no quantity seeding.
+    bool use_mode_b = !mode_a;
+    aura::CfgBuilder cfg_builder(sm, use_mode_b ? &sem.symbol_table() : nullptr);
     aura::CFG cfg = cfg_builder.build(prog);
-    aura::IntervalEngine ie(sm, sem.symbol_table());
+    aura::IntervalEngine ie(sm, sem.symbol_table(), use_mode_b);
     ie.analyse(cfg);
 
     bool any_errors = parser.has_errors() || sem.has_errors() || dim.has_errors();
@@ -171,7 +185,10 @@ int main(int argc, char* argv[]) {
             else if (!any_errors && ie.has_warnings())
                 std::cout << file << ": OK (with warnings)\n";
         }
-        return any_errors ? 1 : 0;
+        // Exit 0 = clean, 1 = errors, 2 = warnings-only
+        if (any_errors)         return 1;
+        if (ie.has_warnings())  return 2;
+        return 0;
     }
 
     if (any_errors) {

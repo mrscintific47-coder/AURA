@@ -39,6 +39,10 @@ IntervalEngine::IntervalEngine(const SourceManager& sm,
 
 void IntervalEngine::warn(SourceLocation loc, const std::string& code,
                            const std::string& msg) {
+    // Deduplicate: same code at same line:col is reported only once.
+    auto key = std::make_tuple(code, loc.line, loc.col);
+    if (m_warned.count(key)) return;
+    m_warned.insert(key);
     m_warnings.push_back({loc, code, msg});
 }
 
@@ -443,7 +447,6 @@ void IntervalEngine::analyse(const CFG& cfg) {
     // at each instruction point.
     for (std::uint32_t bid = 0; bid < n; ++bid) {
         AbstractState cur = m_states[bid];
-        SourceLocation dummy{};
 
         for (const auto& ins : cfg.blocks[bid].instrs) {
             // Run safety checks BEFORE updating state (pre-state)
@@ -452,7 +455,7 @@ void IntervalEngine::analyse(const CFG& cfg) {
                 if constexpr (std::is_same_v<T, InstrBinOp>) {
                     if (i.op == BinOp::Div) {
                         AbstractVal rv = eval_operand(i.rhs, cur);
-                        check_div(rv, dummy);
+                        check_div(rv, i.loc);  // real source location
                     }
                     // Overflow check: applies only to int-typed operations.
                     if (i.is_int && (i.op == BinOp::Mul ||
@@ -464,12 +467,12 @@ void IntervalEngine::analyse(const CFG& cfg) {
                         if (i.op == BinOp::Mul) result = abs_mul(lv, rv);
                         else if (i.op == BinOp::Add) result = abs_add(lv, rv);
                         else result = abs_sub(lv, rv);
-                        check_overflow(result, dummy);
+                        check_overflow(result, i.loc);  // real source location
                     }
                 } else if constexpr (std::is_same_v<T, InstrCall>) {
                     if (i.fn == BuiltinFn::Sqrt) {
                         AbstractVal arg = eval_operand(i.arg, cur);
-                        check_sqrt(arg, dummy);
+                        check_sqrt(arg, i.loc);  // real source location
                     }
                 }
             }, ins);
